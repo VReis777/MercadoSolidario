@@ -47,6 +47,7 @@ public class RunService {
     private static final String PIX_MERCHANT_CITY = "PIX_MERCHANT_CITY";
     private static final long DEFAULT_PRICE_CENTS = 7000;
     private static final List<String> MODALITIES = List.of("3KM", "7KM");
+    private static final List<String> SHIRT_SIZES = List.of("P", "M", "G", "GG", "XG");
 
     private static final String TEAM_ALERT_EMAIL = "h.reis777@gmail.com";
 
@@ -108,6 +109,10 @@ public class RunService {
         if (birthDate == null || birthDate.isAfter(today.minusYears(18)) || birthDate.isAfter(today)) {
             throw new IllegalArgumentException("A corrida e a caminhada são exclusivas para maiores de 18 anos.");
         }
+        String shirtSize = request.shirtSize() != null ? request.shirtSize().trim().toUpperCase() : "";
+        if (!SHIRT_SIZES.contains(shirtSize)) {
+            throw new IllegalArgumentException("Informe o tamanho da camisa — opções: P, M, G, GG ou XG.");
+        }
 
         // Uma pessoa = uma inscrição ativa: mesmo e-mail ou mesmo telefone
         // (comparando só os dígitos) bloqueia duplicidade e vaga presa.
@@ -134,7 +139,7 @@ public class RunService {
         registration.setPhone(trimToNull(request.phone()));
         registration.setBirthDate(birthDate);
         registration.setModality(modality);
-        registration.setShirtSize(trimToNull(request.shirtSize()));
+        registration.setShirtSize(shirtSize);
         registration.setAmount(RunPaymentGateway.reais(priceCents()));
         if (request.extraDonation() != null) {
             if (request.extraDonation().compareTo(BigDecimal.ZERO) < 0) {

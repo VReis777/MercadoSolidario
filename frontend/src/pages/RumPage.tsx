@@ -78,6 +78,7 @@ function RumPage() {
     if (!email.trim()) { setError('Informe seu e-mail — ele recebe o QR code de retirada do kit.'); return }
     if (!phone.trim()) { setError('Informe telefone/WhatsApp — por ele enviaremos os avisos da retirada do kit.'); return }
     if (!birthDate) { setError('Informe sua data de nascimento — a inscrição é exclusiva para maiores de 18 anos.'); return }
+    if (!shirtSize) { setError('Escolha o tamanho da camisa — o kit é entregue no evento.'); return }
     const birth = new Date(birthDate + 'T12:00:00')
     const age = (Date.now() - birth.getTime()) / (365.25 * 24 * 3600 * 1000)
     if (!Number.isFinite(age) || age < 18 || age > 120) { setError('A corrida e a caminhada são exclusivas para maiores de 18 anos.'); return }
@@ -91,7 +92,7 @@ function RumPage() {
         phone: phone.trim() || undefined,
         birthDate,
         modality: open,
-        shirtSize: shirtSize || undefined,
+        shirtSize,
         paymentMethod: method,
         ...(Number.isFinite(extra) && extra > 0 ? { extraDonation: extra } : {}),
       })
@@ -405,7 +406,7 @@ function RumPage() {
                 inputProps={{ max: new Date().toISOString().slice(0, 10) }}
                 helperText="A inscrição é exclusiva para maiores de 18 anos." />
               <TextField
-                fullWidth select label="Tamanho da camisa" value={shirtSize}
+                required fullWidth select label="Tamanho da camisa" value={shirtSize}
                 onChange={(e) => setShirtSize(e.target.value)}
                 SelectProps={{ native: true }}
               >

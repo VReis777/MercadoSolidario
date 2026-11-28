@@ -33,7 +33,7 @@ public class RunDtos {
         @NotBlank @Size(max = 60) String phone,
         @NotNull LocalDate birthDate,
         @NotBlank String modality,
-        @Size(max = 10) String shirtSize,
+        @NotBlank @Size(max = 10) String shirtSize,
         @NotBlank String paymentMethod,
         BigDecimal extraDonation
     ) {}

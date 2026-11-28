@@ -76,7 +76,6 @@ class RunServiceTest {
         when(registrationRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(r));
         when(paymentGateway.isEnabled()).thenReturn(true);
         when(paymentGateway.approvedExternalReference("555")).thenReturn(Optional.of("7"));
-        when(userRepository.findActiveByRoleNames(any())).thenReturn(List.of());
         when(pixPayloadGenerator.generateQrCodePng(anyString())).thenReturn(new byte[]{1});
         when(donationRepository.save(any(Donation.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -94,7 +93,6 @@ class RunServiceTest {
         when(registrationRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(r));
         when(paymentGateway.isEnabled()).thenReturn(true);
         when(paymentGateway.hasApprovedPaymentFor("9")).thenReturn(true);
-        when(userRepository.findActiveByRoleNames(any())).thenReturn(List.of());
         when(pixPayloadGenerator.generateQrCodePng(anyString())).thenReturn(new byte[]{1});
         when(donationRepository.save(any(Donation.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -146,5 +144,27 @@ class RunServiceTest {
         assertThatThrownBy(() -> service.register(request))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("telefone");
+    }
+
+    @Test
+    void registerRejectsMissingShirtSize() {
+        RunRegisterRequest request = new RunRegisterRequest(
+            "Sem Camisa", "semcamisa@example.com", "22999990001",
+            LocalDate.now().minusYears(30), "3KM", null, "PIX", null);
+
+        assertThatThrownBy(() -> service.register(request))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("camisa");
+    }
+
+    @Test
+    void registerRejectsInvalidShirtSize() {
+        RunRegisterRequest request = new RunRegisterRequest(
+            "Camisa Errada", "camisaerrada@example.com", "22999990002",
+            LocalDate.now().minusYears(30), "3KM", "XXL", "PIX", null);
+
+        assertThatThrownBy(() -> service.register(request))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("camisa");
     }
 }
