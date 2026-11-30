@@ -33,7 +33,7 @@ public class DatabaseBackupTask {
     @Value("${app.backup.email:h.reis777@gmail.com}")
     private String backupEmail;
 
-    @Scheduled(cron = "${app.backup.cron:58 23 * * *}", zone = "America/Sao_Paulo")
+    @Scheduled(cron = "${app.backup.cron:0 58 23 * * *}", zone = "America/Sao_Paulo")
     public void dailyBackup() {
         try {
             List<String> tables = jdbcTemplate.queryForList(
