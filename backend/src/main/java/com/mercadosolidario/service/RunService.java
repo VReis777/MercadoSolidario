@@ -47,7 +47,7 @@ public class RunService {
     private static final String PIX_MERCHANT_CITY = "PIX_MERCHANT_CITY";
     private static final long DEFAULT_PRICE_CENTS = 7000;
     private static final List<String> MODALITIES = List.of("3KM", "7KM");
-    private static final List<String> SHIRT_SIZES = List.of("P", "M", "G", "GG", "XG");
+    private static final List<String> SHIRT_SIZES = List.of("P", "M", "G", "GG");
 
     private static final String TEAM_ALERT_EMAIL = "h.reis777@gmail.com";
 
@@ -111,7 +111,7 @@ public class RunService {
         }
         String shirtSize = request.shirtSize() != null ? request.shirtSize().trim().toUpperCase() : "";
         if (!SHIRT_SIZES.contains(shirtSize)) {
-            throw new IllegalArgumentException("Informe o tamanho da camisa — opções: P, M, G, GG ou XG.");
+            throw new IllegalArgumentException("Informe o tamanho da camisa — opções: P, M, G ou GG.");
         }
 
         // Uma pessoa = uma inscrição ativa: mesmo e-mail ou mesmo telefone

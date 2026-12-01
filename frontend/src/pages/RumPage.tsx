@@ -26,7 +26,7 @@ import { useNavigate } from 'react-router-dom'
 import runService, { RunInfo, RunRegistration, RunStatus } from '../services/runService'
 import { getApiErrorMessage } from '../utils/apiError'
 
-const SHIRT_SIZES = ['P', 'M', 'G', 'GG', 'XG']
+const SHIRT_SIZES = ['P', 'M', 'G', 'GG']
 
 function fmtBRL(value: number): string {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
