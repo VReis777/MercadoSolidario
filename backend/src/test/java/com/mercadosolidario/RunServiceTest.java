@@ -44,14 +44,17 @@ class RunServiceTest {
     @Mock private PixPayloadGenerator pixPayloadGenerator;
     @Mock private DonationService donationService;
     @Mock private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    @Mock private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     private RunService service;
 
     @BeforeEach
     void setUp() {
+        lenient().when(transactionManager.getTransaction(any()))
+            .thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
         service = new RunService(registrationRepository, donationRepository, settingRepository,
             auditLogRepository, userRepository, emailSender, paymentGateway,
-            pixPayloadGenerator, donationService, jdbcTemplate);
+            pixPayloadGenerator, donationService, jdbcTemplate, transactionManager);
     }
 
     private RunRegistration pending(Long id, String accessKey, String paymentRef) {

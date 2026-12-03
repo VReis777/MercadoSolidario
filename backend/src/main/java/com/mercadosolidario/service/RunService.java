@@ -21,7 +21,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -68,6 +72,7 @@ public class RunService {
     private final PixPayloadGenerator pixPayloadGenerator;
     private final DonationService donationService;
     private final JdbcTemplate jdbcTemplate;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.mail.from:}")
     private String fromAddress;
@@ -213,7 +218,35 @@ public class RunService {
         }
         // Confirmação sob demanda: se o webhook do gateway não chegou,
         // consultamos o Mercado Pago agora — a tela de retorno faz polling.
-        if ("PENDENTE".equals(registration.getStatus()) && paymentGateway.isEnabled()) {
+        // Legado (IDs do banco antigo) fica de fora: o external_reference
+        // numérico pode coincidir com pagamento de outra pessoa. Nesses
+        // casos a confirmação vem do webhook via pagador ou da equipe.
+        // Roda em transação própria para uma falha aqui nunca derrubar
+        // a consulta de status (erro interno na tela de retorno).
+        if ("PENDENTE".equals(registration.getStatus()) && paymentGateway.isEnabled()
+                && !Boolean.TRUE.equals(registration.getLegacy())) {
+            try {
+                confirmOnDemandInNewTransaction(id);
+            } catch (RuntimeException exception) {
+                log.warn("Falha ao confirmar pagamento sob demanda da inscrição {}.", id, exception);
+            }
+        }
+        return toStatus(registration);
+    }
+
+    /**
+     * Confirma sob demanda em transação REQUIRES_NEW: se a baixa falhar
+     * (constraint, gateway, e-mail), a exceção não envenena a transação
+     * externa e o status continua respondendo normalmente.
+     */
+    private void confirmOnDemandInNewTransaction(Long id) {
+        DefaultTransactionDefinition definition = new DefaultTransactionDefinition();
+        definition.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        new TransactionTemplate(transactionManager, definition).executeWithoutResult(status -> {
+            RunRegistration registration = registrationRepository.findByIdForUpdate(id).orElse(null);
+            if (registration == null || !"PENDENTE".equals(registration.getStatus())) {
+                return;
+            }
             boolean approved = registration.getPaymentRef() != null
                 && paymentGateway.approvedExternalReference(registration.getPaymentRef())
                     .map(externalRef -> registration.getId().toString().equals(externalRef))
@@ -225,8 +258,7 @@ public class RunService {
                 confirmViaGateway(registration,
                     () -> paymentGateway.approvedNetReceivedForReference(registration.getId().toString()));
             }
-        }
-        return toStatus(registration);
+        });
     }
 
     /**
@@ -252,7 +284,10 @@ public class RunService {
         if (registrationId != null) {
             var direct = registrationRepository.findByIdForUpdate(registrationId)
                 .filter(r -> "PENDENTE".equals(r.getStatus()));
-            if (direct.isPresent()) {
+            // Inscrição legada: o external_reference numérico pode ser de
+            // um pagamento do banco antigo pertencente a outra pessoa —
+            // não confirmar direto, resolve pelo pagador abaixo.
+            if (direct.isPresent() && !Boolean.TRUE.equals(direct.get().getLegacy())) {
                 RunRegistration r = direct.get();
                 r.setPaymentRef(paymentId);
                 confirmViaGateway(r, () -> paymentGateway.approvedNetReceived(paymentId));
@@ -260,8 +295,11 @@ public class RunService {
             }
             // A referência aponta para inscrição existente que não está
             // pendente (paga/cancelada): o dinheiro é dela — não reatribuir.
+            // Legado também não bloqueia: o ID pode ser homônimo de outra
+            // inscrição do banco antigo, então segue para o pagador.
             if (registrationRepository.findById(registrationId)
                     .filter(r -> !"CANCELADA".equals(r.getStatus()))
+                    .filter(r -> !Boolean.TRUE.equals(r.getLegacy()))
                     .isPresent()) {
                 return;
             }
