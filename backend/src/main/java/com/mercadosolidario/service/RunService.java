@@ -925,7 +925,7 @@ public class RunService {
     }
 
     /** Envia e-mail de retentativa para inscrito pendente (instabilidade no pagamento). */
-    @Transactional(readOnly = true)
+    @Transactional
     public void sendRetryEmail(Long id) {
         RunRegistration registration = registrationRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Inscrição não encontrada"));
