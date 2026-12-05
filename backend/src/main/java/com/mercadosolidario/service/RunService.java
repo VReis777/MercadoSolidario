@@ -86,11 +86,16 @@ public class RunService {
     @Transactional(readOnly = true)
     public RunInfoResponse info() {
         BigDecimal amount = RunPaymentGateway.reais(priceCents());
+        long totalActive = registrationRepository.countActive();
+        long totalRemaining = Math.max(0, totalSlots() - totalActive);
         List<ModalityInfo> modalities = MODALITIES.stream().map(modality -> {
             int slots = slots(modality);
             long registered = registrationRepository.countActiveByModality(modality);
+            // Vagas são um bolo único de 150: a sobra de uma modalidade
+            // só pode ser usada enquanto o total geral não estourar.
+            long remaining = Math.min(Math.max(0, slots - registered), totalRemaining);
             String label = "3KM".equals(modality) ? "3 km — caminhada" : "7 km — corrida";
-            return new ModalityInfo(modality, label, slots, registered, Math.max(0, slots - registered));
+            return new ModalityInfo(modality, label, slots, registered, remaining);
         }).toList();
         return new RunInfoResponse(amount, paymentGateway.isEnabled(), paymentGateway.isEnabled(), modalities);
     }
@@ -136,6 +141,10 @@ public class RunService {
         long registered = registrationRepository.countActiveByModality(modality);
         if (registered >= slots) {
             throw new ConflictException("Vagas esgotadas para " + modality + ".");
+        }
+        // Teto global: 150 vagas somando 3KM + 7KM — quem atingir primeiro esgota.
+        if (registrationRepository.countActive() >= totalSlots()) {
+            throw new ConflictException("Vagas esgotadas — as 150 vagas do evento já foram preenchidas.");
         }
 
         RunRegistration registration = new RunRegistration();
@@ -1364,6 +1373,16 @@ public class RunService {
                 catch (Exception e) { return 100; }
             })
             .orElse(100);
+    }
+
+    /** Teto total de vagas somando as modalidades (padrão 150). */
+    private int totalSlots() {
+        return settingRepository.findByKey("RUM_SLOTS_TOTAL")
+            .map(s -> {
+                try { return Integer.parseInt(s.getValue().trim()); }
+                catch (Exception e) { return 150; }
+            })
+            .orElse(150);
     }
 
     private RunStatusResponse toStatus(RunRegistration r) {

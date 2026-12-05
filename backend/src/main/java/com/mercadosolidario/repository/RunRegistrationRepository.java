@@ -14,6 +14,9 @@ public interface RunRegistrationRepository extends JpaRepository<RunRegistration
     @Query("SELECT COUNT(r) FROM RunRegistration r WHERE r.modality = :modality AND r.status <> 'CANCELADA'")
     long countActiveByModality(String modality);
 
+    @Query("SELECT COUNT(r) FROM RunRegistration r WHERE r.status <> 'CANCELADA'")
+    long countActive();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM RunRegistration r WHERE r.id = :id")
     Optional<RunRegistration> findByIdForUpdate(Long id);
