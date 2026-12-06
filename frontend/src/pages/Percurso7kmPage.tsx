@@ -64,6 +64,23 @@ function Percurso7kmPage() {
             sx={{ width: '100%', borderRadius: 2, mb: 4, border: '1px solid #E3E8EF' }}
           />
 
+          <Typography variant="h6" sx={{ fontWeight: 800, color: '#1B2A6B', textAlign: 'center', mb: 2 }}>
+            📹 Veja o percurso em vídeo
+          </Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+            <Box
+              component="iframe"
+              src="https://www.instagram.com/reel/Dgmn5VFxBHY/embed"
+              title="Vídeo do percurso de 7 km — Mercado Solidário Run"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              sx={{
+                width: '100%', maxWidth: 380, height: 520,
+                border: '1px solid #E3E8EF', borderRadius: 3, bgcolor: '#000',
+              }}
+            />
+          </Box>
+
           {TRECHOS.map((trecho, index) => (
             <Box
               key={trecho.titulo}
