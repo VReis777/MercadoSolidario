@@ -1047,6 +1047,77 @@ public class RunService {
         return charge;
     }
 
+    /**
+     * Dia 10/12: avisa por e-mail as inscrições ainda pendentes que a
+     * vaga será liberada se o pagamento não for feito ainda hoje.
+     */
+    @Transactional
+    public int warnPendingExpiry() {
+        int sent = 0;
+        for (RunRegistration r : registrationRepository.findByStatus("PENDENTE")) {
+            if (r.getEmail() == null || r.getEmail().isBlank()) {
+                continue;
+            }
+            String statusUrl = frontendBaseUrl + "/run/inscricao/" + r.getId()
+                + "?key=" + r.getAccessKey();
+            try {
+                emailSender.sendToMany(new String[]{r.getEmail()},
+                    "Último dia! Sua vaga no Mercado Solidário Run será liberada",
+                    """
+                    Olá, %s!
+
+                    Sua inscrição no Mercado Solidário Run ainda está PENDENTE
+                    de pagamento e as vagas estão quase esgotando.
+
+                    ⚠️ HOJE, dia 10/12, é o ÚLTIMO DIA para pagar. Amanhã,
+                    dia 11/12, as inscrições pendentes serão CANCELADAS e as
+                    vagas reabrirão para o público geral.
+
+                    A corrida é dia 13/12 (concentração 6h30, largada 7h) e a
+                    entrega dos kits é dia 12/12, das 09h às 15h, na Rua
+                    Bernardo de Vasconcellos, 604 — o pagamento precisa
+                    estar feito para o seu kit ficar pronto.
+
+                    Para pagar agora, abra seu link de inscrição:
+
+                    %s
+
+                    - Se você JÁ pagou: a confirmação acontece automaticamente.
+                    - Se ainda NÃO pagou: use o botão "Pagar agora" — leva
+                      menos de 2 minutos.
+
+                    Depois de hoje não será mais possível garantir a vaga.
+                    Obrigado por correr com a gente!
+                    Equipe Mercado Solidário
+                    """.formatted(r.getFullName(), statusUrl));
+                sent++;
+            } catch (RuntimeException exception) {
+                log.warn("Aviso de expiração não enviado para inscrição {}.", r.getId(), exception);
+            }
+        }
+        audit("RUN_PENDING_EXPIRY_WARNED", null, "sent=" + sent);
+        return sent;
+    }
+
+    /**
+     * Fim do dia 10/12: cancela todas as inscrições ainda PENDENTES —
+     * só permanecem válidas as pagas. Libera as vagas na hora.
+     */
+    @Transactional
+    public int expirePendingRegistrations() {
+        List<RunRegistration> pendentes = registrationRepository.findByStatus("PENDENTE");
+        for (RunRegistration r : pendentes) {
+            r.setStatus("CANCELADA");
+            audit("RUN_REGISTRATION_EXPIRED", r.getId(),
+                "motivo=prazo de pagamento encerrado em 10/12,name=" + r.getFullName());
+        }
+        if (!pendentes.isEmpty()) {
+            registrationRepository.saveAll(pendentes);
+        }
+        audit("RUN_PENDING_EXPIRED", null, "count=" + pendentes.size());
+        return pendentes.size();
+    }
+
     @Transactional
     public RunStatusResponse cancel(Long id) {
         RunRegistration registration = registrationRepository.findByIdForUpdate(id)
