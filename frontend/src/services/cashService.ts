@@ -13,6 +13,8 @@ export interface CashItem {
 export interface CashSummary {
   total: number
   grandTotal: number
+  runTotal: number
+  otherTotal: number
   exitsTotal: number
   donationsTotal: number
   movementsBalance: number
