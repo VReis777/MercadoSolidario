@@ -24,6 +24,28 @@ public interface RunRegistrationRepository extends JpaRepository<RunRegistration
     @Query("SELECT COALESCE(SUM(r.netAmount), 0) FROM RunRegistration r WHERE r.status = 'PAGA'")
     BigDecimal sumPaidNetAmount();
 
+    /**
+     * Parte do líquido referente apenas à inscrição (sem a doação extra/upsell),
+     * rateada proporcionalmente sobre o valor total pago.
+     */
+    default BigDecimal sumPaidInscriptionNetAmount() {
+        return findByStatus("PAGA").stream()
+            .map(r -> {
+                BigDecimal amount = r.getAmount() == null ? BigDecimal.ZERO : r.getAmount();
+                BigDecimal extra = r.getExtraDonation() == null ? BigDecimal.ZERO : r.getExtraDonation();
+                BigDecimal surcharge = "CARTAO".equals(r.getPaymentMethod())
+                    && !Boolean.TRUE.equals(r.getLegacy()) ? RunRegistration.CARD_SURCHARGE : BigDecimal.ZERO;
+                BigDecimal due = amount.add(extra).add(surcharge);
+                BigDecimal base = amount.add(surcharge);
+                if (due.signum() <= 0 || base.signum() <= 0) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal net = r.getNetAmount() != null ? r.getNetAmount() : due;
+                return net.multiply(base).divide(due, 2, java.math.RoundingMode.HALF_UP);
+            })
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     @Query("SELECT COALESCE(SUM(r.extraDonation), 0) FROM RunRegistration r WHERE r.status = 'PAGA'")
     BigDecimal sumPaidExtraDonation();
 

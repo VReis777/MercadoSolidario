@@ -54,7 +54,7 @@ public class CashMovementService {
         BigDecimal donationsGross = donationRepository.sumConfirmedAmount();
         BigDecimal donationsNet = donationRepository.sumConfirmedNetAmount();
         BigDecimal feesTotal = donationsGross.subtract(donationsNet);
-        BigDecimal runNet = runRegistrationRepository.sumPaidNetAmount();
+        BigDecimal runNet = runRegistrationRepository.sumPaidInscriptionNetAmount();
         BigDecimal movementsBalance = cashMovementRepository.balance();
         List<CashMovement> movements = cashMovementRepository.findAllByOrderByCreatedAtDescIdDesc();
         BigDecimal entriesTotal = movements.stream()
@@ -172,7 +172,7 @@ public class CashMovementService {
         BigDecimal donationsNet = donationRepository.sumConfirmedNetAmount();
         BigDecimal feesTotal = donationsGross.subtract(donationsNet);
         BigDecimal runGross = runRegistrationRepository.sumPaidInscriptionAmount();
-        BigDecimal runNet = runRegistrationRepository.sumPaidNetAmount();
+        BigDecimal runNet = runRegistrationRepository.sumPaidInscriptionNetAmount();
         BigDecimal entriesTotal = movements.stream()
             .filter(m -> m.getType() == CashMovementType.ENTRADA)
             .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
