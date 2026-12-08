@@ -336,8 +336,8 @@ function DonationsPage() {
                     Total atual em caixa (entradas − saídas)
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    Mercado Solidário Run: <strong>R$ {cash.runTotal.toFixed(2)}</strong>
-                    {' · '}Demais entradas (Pix, doações por fora): <strong>R$ {cash.otherTotal.toFixed(2)}</strong>
+                    Mercado Solidário Run (inscrições): <strong>R$ {cash.runTotal.toFixed(2)}</strong>
+                    {' · '}Demais entradas (Pix, doações por fora, upsells): <strong>R$ {cash.otherTotal.toFixed(2)}</strong>
                   </Typography>
                   <Typography variant="body2">
                     Total geral de entradas: <strong>R$ {cash.grandTotal.toFixed(2)}</strong>

@@ -8,6 +8,7 @@ import com.mercadosolidario.model.enums.DonationStatus;
 import com.mercadosolidario.repository.AuditLogRepository;
 import com.mercadosolidario.repository.CashMovementRepository;
 import com.mercadosolidario.repository.DonationRepository;
+import com.mercadosolidario.repository.RunRegistrationRepository;
 import com.mercadosolidario.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class CashMovementService {
 
     private final CashMovementRepository cashMovementRepository;
     private final DonationRepository donationRepository;
+    private final RunRegistrationRepository runRegistrationRepository;
     private final AuditLogRepository auditLogRepository;
     private final com.mercadosolidario.repository.UserRepository userRepository;
     private final InvitationEmailSender emailSender;
@@ -50,7 +52,7 @@ public class CashMovementService {
     @Transactional(readOnly = true)
     public CashSummary summary() {
         BigDecimal donationsTotal = donationRepository.sumConfirmedAmount();
-        BigDecimal runTotal = donationRepository.sumConfirmedRunAmount();
+        BigDecimal runTotal = runRegistrationRepository.sumPaidInscriptionAmount();
         BigDecimal movementsBalance = cashMovementRepository.balance();
         BigDecimal total = donationsTotal.add(movementsBalance);
         List<CashMovement> movements = cashMovementRepository.findAllByOrderByCreatedAtDescIdDesc();
@@ -165,7 +167,8 @@ public class CashMovementService {
         List<Donation> donations = donationRepository.findByStatusInOrderByConfirmationDateAsc(
             List.of(DonationStatus.PAGA, DonationStatus.CONFIRMADA_MANUALMENTE));
         BigDecimal donationsTotal = donationRepository.sumConfirmedAmount();
-        BigDecimal runTotal = donationRepository.sumConfirmedRunAmount();
+        BigDecimal runTotal = runRegistrationRepository.sumPaidInscriptionAmount();
+        BigDecimal runUpsells = runRegistrationRepository.sumPaidExtraDonation();
         BigDecimal entriesTotal = movements.stream()
             .filter(m -> m.getType() == CashMovementType.ENTRADA)
             .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -177,8 +180,9 @@ public class CashMovementService {
             Sheet summary = workbook.createSheet("Resumo");
             String[][] totals = {
                 {"Total geral de entradas", money(grandTotal)},
-                {"  Mercado Solidário Run (corrida)", money(runTotal)},
-                {"  Demais entradas (doações por fora, Pix, manuais)", money(grandTotal.subtract(runTotal))},
+                {"  Mercado Solidário Run — inscrições", money(runTotal)},
+                {"  Demais entradas (Pix, doações por fora, upsells do Run, manuais)", money(grandTotal.subtract(runTotal))},
+                {"    das quais: upsells do Run", money(runUpsells)},
                 {"  Doações confirmadas (total)", money(donationsTotal)},
                 {"  Entradas manuais", money(entriesTotal)},
                 {"Total de saídas", money(exitsTotal)},
