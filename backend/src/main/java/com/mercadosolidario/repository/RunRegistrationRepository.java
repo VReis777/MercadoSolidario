@@ -21,6 +21,9 @@ public interface RunRegistrationRepository extends JpaRepository<RunRegistration
     @Query("SELECT COALESCE(SUM(r.amount), 0) FROM RunRegistration r WHERE r.status = 'PAGA'")
     BigDecimal sumPaidInscriptionAmount();
 
+    @Query("SELECT COALESCE(SUM(r.netAmount), 0) FROM RunRegistration r WHERE r.status = 'PAGA'")
+    BigDecimal sumPaidNetAmount();
+
     @Query("SELECT COALESCE(SUM(r.extraDonation), 0) FROM RunRegistration r WHERE r.status = 'PAGA'")
     BigDecimal sumPaidExtraDonation();
 

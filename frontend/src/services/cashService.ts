@@ -16,6 +16,7 @@ export interface CashSummary {
   runTotal: number
   otherTotal: number
   exitsTotal: number
+  feesTotal: number
   donationsTotal: number
   movementsBalance: number
   movements: CashItem[]

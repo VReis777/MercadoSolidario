@@ -72,6 +72,9 @@ public class Donation {
     @Column(name = "payment_method", length = 50)
     private String paymentMethod;
 
+    @Column(name = "net_amount", precision = 12, scale = 2)
+    private BigDecimal netAmount;
+
     @Column(name = "pix_payload", columnDefinition = "TEXT")
     private String pixPayload;
 

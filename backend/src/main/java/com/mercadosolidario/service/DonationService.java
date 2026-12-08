@@ -84,6 +84,12 @@ public class DonationService {
     /** Confirmação via webhook do gateway (cartão): seguro contra duplicidade. */
     @Transactional
     public void confirmCardPayment(Long donationId) {
+        confirmCardPayment(donationId, null);
+    }
+
+    /** Confirmação via webhook do gateway informando o líquido recebido (já sem taxas). */
+    @Transactional
+    public void confirmCardPayment(Long donationId, BigDecimal netAmount) {
         Donation donation = donationRepository.findById(donationId).orElse(null);
         if (donation == null || donation.getType() != DonationType.FINANCEIRA
                 || donation.getStatus() != DonationStatus.AGUARDANDO_PAGAMENTO) {
@@ -92,6 +98,7 @@ public class DonationService {
         donation.setStatus(DonationStatus.PAGA);
         donation.setConfirmationDate(LocalDateTime.now());
         donation.setConfirmedBy("Mercado Pago");
+        donation.setNetAmount(netAmount);
         donationRepository.save(donation);
         audit("DONATION_CARD_CONFIRMED", donation.getId(),
             "type=FINANCEIRA,method=CARTAO,status=PAGA", "Mercado Pago");

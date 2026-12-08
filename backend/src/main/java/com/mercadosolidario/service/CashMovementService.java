@@ -51,10 +51,11 @@ public class CashMovementService {
 
     @Transactional(readOnly = true)
     public CashSummary summary() {
-        BigDecimal donationsTotal = donationRepository.sumConfirmedAmount();
-        BigDecimal runTotal = runRegistrationRepository.sumPaidInscriptionAmount();
+        BigDecimal donationsGross = donationRepository.sumConfirmedAmount();
+        BigDecimal donationsNet = donationRepository.sumConfirmedNetAmount();
+        BigDecimal feesTotal = donationsGross.subtract(donationsNet);
+        BigDecimal runNet = runRegistrationRepository.sumPaidNetAmount();
         BigDecimal movementsBalance = cashMovementRepository.balance();
-        BigDecimal total = donationsTotal.add(movementsBalance);
         List<CashMovement> movements = cashMovementRepository.findAllByOrderByCreatedAtDescIdDesc();
         BigDecimal entriesTotal = movements.stream()
             .filter(m -> m.getType() == CashMovementType.ENTRADA)
@@ -62,9 +63,10 @@ public class CashMovementService {
         BigDecimal exitsTotal = movements.stream()
             .filter(m -> m.getType() == CashMovementType.SAIDA)
             .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal grandTotal = donationsTotal.add(entriesTotal);
-        return new CashSummary(total, grandTotal, runTotal, grandTotal.subtract(runTotal), exitsTotal,
-            donationsTotal, movementsBalance, movements.stream().map(this::toItem).toList());
+        BigDecimal grandTotal = donationsNet.add(entriesTotal);
+        BigDecimal total = grandTotal.subtract(exitsTotal);
+        return new CashSummary(total, grandTotal, runNet, grandTotal.subtract(runNet), exitsTotal,
+            feesTotal, donationsNet, movementsBalance, movements.stream().map(this::toItem).toList());
     }
 
     @Transactional
@@ -166,24 +168,28 @@ public class CashMovementService {
         List<CashMovement> movements = cashMovementRepository.findAllByOrderByCreatedAtAscIdAsc();
         List<Donation> donations = donationRepository.findByStatusInOrderByConfirmationDateAsc(
             List.of(DonationStatus.PAGA, DonationStatus.CONFIRMADA_MANUALMENTE));
-        BigDecimal donationsTotal = donationRepository.sumConfirmedAmount();
-        BigDecimal runTotal = runRegistrationRepository.sumPaidInscriptionAmount();
-        BigDecimal runUpsells = runRegistrationRepository.sumPaidExtraDonation();
+        BigDecimal donationsGross = donationRepository.sumConfirmedAmount();
+        BigDecimal donationsNet = donationRepository.sumConfirmedNetAmount();
+        BigDecimal feesTotal = donationsGross.subtract(donationsNet);
+        BigDecimal runGross = runRegistrationRepository.sumPaidInscriptionAmount();
+        BigDecimal runNet = runRegistrationRepository.sumPaidNetAmount();
         BigDecimal entriesTotal = movements.stream()
             .filter(m -> m.getType() == CashMovementType.ENTRADA)
             .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal exitsTotal = movements.stream()
             .filter(m -> m.getType() == CashMovementType.SAIDA)
             .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal grandTotal = donationsTotal.add(entriesTotal);
+        BigDecimal grandTotal = donationsNet.add(entriesTotal);
+        BigDecimal otherTotal = grandTotal.subtract(runNet);
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet summary = workbook.createSheet("Resumo");
             String[][] totals = {
-                {"Total geral de entradas", money(grandTotal)},
-                {"  Mercado Solidário Run — inscrições", money(runTotal)},
-                {"  Demais entradas (Pix, doações por fora, upsells do Run, manuais)", money(grandTotal.subtract(runTotal))},
-                {"    das quais: upsells do Run", money(runUpsells)},
-                {"  Doações confirmadas (total)", money(donationsTotal)},
+                {"Total geral de entradas (LÍQUIDO de taxas)", money(grandTotal)},
+                {"  Mercado Solidário Run — inscrições (bruto)", money(runGross)},
+                {"  Mercado Solidário Run — líquido recebido", money(runNet)},
+                {"  Demais entradas (Pix, doações por fora, upsells, manuais — líquido)", money(otherTotal)},
+                {"  Taxas de pagamento (bruto − líquido)", money(feesTotal)},
+                {"  Doações confirmadas (líquido)", money(donationsNet)},
                 {"  Entradas manuais", money(entriesTotal)},
                 {"Total de saídas", money(exitsTotal)},
                 {"SALDO ATUAL EM CAIXA", money(grandTotal.subtract(exitsTotal))},
@@ -217,7 +223,7 @@ public class CashMovementService {
 
             Sheet donationSheet = workbook.createSheet("Doações confirmadas");
             Row donationHeader = donationSheet.createRow(0);
-            String[] donationColumns = {"Data confirmação", "Doador", "Tipo", "Valor", "Origem", "Observação"};
+            String[] donationColumns = {"Data confirmação", "Doador", "Tipo", "Valor bruto", "Líquido", "Origem", "Observação"};
             for (int i = 0; i < donationColumns.length; i++) {
                 donationHeader.createCell(i).setCellValue(donationColumns[i]);
             }
@@ -228,8 +234,9 @@ public class CashMovementService {
                 row.createCell(1).setCellValue(Boolean.TRUE.equals(d.getIsAnonymous()) ? "Anônimo" : (d.getDonorName() == null ? "" : d.getDonorName()));
                 row.createCell(2).setCellValue(d.getType() == null ? "" : d.getType().name());
                 row.createCell(3).setCellValue(d.getAmount() == null ? 0 : d.getAmount().doubleValue());
-                row.createCell(4).setCellValue(d.getObservation() != null && d.getObservation().startsWith("Inscrição Mercado Solidário Run") ? "Run" : "Por fora");
-                row.createCell(5).setCellValue(d.getObservation() == null ? "" : d.getObservation());
+                row.createCell(4).setCellValue((d.getNetAmount() != null ? d.getNetAmount() : d.getAmount()) == null ? 0 : (d.getNetAmount() != null ? d.getNetAmount() : d.getAmount()).doubleValue());
+                row.createCell(5).setCellValue(d.getObservation() != null && d.getObservation().startsWith("Inscrição Mercado Solidário Run") ? "Run" : "Por fora");
+                row.createCell(6).setCellValue(d.getObservation() == null ? "" : d.getObservation());
             }
             for (int i = 0; i < donationColumns.length; i++) {
                 donationSheet.autoSizeColumn(i);
@@ -251,7 +258,7 @@ public class CashMovementService {
     }
 
     public record CashSummary(BigDecimal total, BigDecimal grandTotal, BigDecimal runTotal,
-                              BigDecimal otherTotal, BigDecimal exitsTotal,
+                              BigDecimal otherTotal, BigDecimal exitsTotal, BigDecimal feesTotal,
                               BigDecimal donationsTotal, BigDecimal movementsBalance,
                               List<CashItem> movements) {}
 

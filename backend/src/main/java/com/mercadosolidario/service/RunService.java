@@ -283,7 +283,8 @@ public class RunService {
         // Doações avulsas usam external_reference "DON-<id>".
         if (externalRef != null && externalRef.startsWith("DON-")) {
             try {
-                donationService.confirmCardPayment(Long.valueOf(externalRef.substring(4)));
+                donationService.confirmCardPayment(Long.valueOf(externalRef.substring(4)),
+                    paymentGateway.approvedNetReceived(paymentId).orElse(null));
             } catch (NumberFormatException ignored) {
                 // referência inesperada — ignora.
             }
@@ -1294,6 +1295,7 @@ public class RunService {
             ? registration.getEmail() : registration.getPhone());
         donation.setStatus(DonationStatus.PAGA);
         donation.setConfirmationDate(registration.getPaidAt());
+        donation.setNetAmount(netAmount);
         donation.setObservation(runDonationLabel(registration));
         donationRepository.save(donation);
 
