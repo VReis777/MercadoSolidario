@@ -26,6 +26,16 @@ public class CashMovementController {
         return cashMovementService.summary();
     }
 
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export() {
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"relatorio-caixa-mercado-solidario.xlsx\"")
+            .contentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .body(cashMovementService.exportReport());
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public CashMovementService.CashItem create(

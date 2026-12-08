@@ -12,6 +12,8 @@ export interface CashItem {
 
 export interface CashSummary {
   total: number
+  grandTotal: number
+  exitsTotal: number
   donationsTotal: number
   movementsBalance: number
   movements: CashItem[]
@@ -33,6 +35,11 @@ const cashService = {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     return response.data
+  },
+
+  exportReport: async (): Promise<{ blob: Blob; filename: string }> => {
+    const response = await api.get('/cash/export', { responseType: 'blob' })
+    return { blob: response.data, filename: 'relatorio-caixa-mercado-solidario.xlsx' }
   },
 
   downloadAttachment: async (id: number): Promise<{ blob: Blob; filename: string }> => {

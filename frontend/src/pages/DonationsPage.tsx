@@ -240,6 +240,20 @@ function DonationsPage() {
     }
   }
 
+  const downloadCashReport = async () => {
+    try {
+      const { blob, filename } = await cashService.exportReport()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (downloadError) {
+      setError(getApiErrorMessage(downloadError, 'Não foi possível gerar o relatório.'))
+    }
+  }
+
   const downloadCashAttachment = async (id: number) => {
     try {
       const { blob, filename } = await cashService.downloadAttachment(id)
@@ -318,11 +332,21 @@ function DonationsPage() {
                 <Box>
                   <Typography variant="h5" color="primary" gutterBottom>Caixa do projeto</Typography>
                   <Typography variant="h4" fontWeight={700}>R$ {cash.total.toFixed(2)}</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    Total atual em caixa (entradas − saídas)
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.5 }}>
+                    Total geral de entradas: <strong>R$ {cash.grandTotal.toFixed(2)}</strong>
+                    {' · '}Total de saídas: <strong>R$ {cash.exitsTotal.toFixed(2)}</strong>
+                  </Typography>
                   <Typography variant="caption" color="text.secondary">
                     Doações confirmadas R$ {cash.donationsTotal.toFixed(2)} · outras movimentações R$ {cash.movementsBalance.toFixed(2)}
                   </Typography>
                 </Box>
-                <Button variant="contained" onClick={() => setCashOpen(true)}>Registrar entrada ou saída</Button>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                  <Button variant="outlined" onClick={() => void downloadCashReport()}>Exportar relatório Excel</Button>
+                  <Button variant="contained" onClick={() => setCashOpen(true)}>Registrar entrada ou saída</Button>
+                </Stack>
               </Stack>
               {cash.movements.length > 0 && (
                 <Stack spacing={1} sx={{ mt: 2 }}>

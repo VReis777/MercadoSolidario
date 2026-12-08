@@ -13,6 +13,8 @@ public interface CashMovementRepository extends JpaRepository<CashMovement, Long
 
     List<CashMovement> findAllByOrderByCreatedAtDescIdDesc();
 
+    List<CashMovement> findAllByOrderByCreatedAtAscIdAsc();
+
     @Query("SELECT COALESCE(SUM(CASE WHEN m.type = 'ENTRADA' THEN m.amount ELSE -m.amount END), 0) FROM CashMovement m")
     BigDecimal balance();
 

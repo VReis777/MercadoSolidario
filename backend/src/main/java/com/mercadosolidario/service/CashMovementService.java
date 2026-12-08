@@ -2,6 +2,7 @@ package com.mercadosolidario.service;
 
 import com.mercadosolidario.model.AuditLog;
 import com.mercadosolidario.model.CashMovement;
+import com.mercadosolidario.model.Donation;
 import com.mercadosolidario.model.enums.CashMovementType;
 import com.mercadosolidario.model.enums.DonationStatus;
 import com.mercadosolidario.repository.AuditLogRepository;
@@ -15,10 +16,16 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 
@@ -46,7 +53,14 @@ public class CashMovementService {
         BigDecimal movementsBalance = cashMovementRepository.balance();
         BigDecimal total = donationsTotal.add(movementsBalance);
         List<CashMovement> movements = cashMovementRepository.findAllByOrderByCreatedAtDescIdDesc();
-        return new CashSummary(total, donationsTotal, movementsBalance, movements.stream().map(this::toItem).toList());
+        BigDecimal entriesTotal = movements.stream()
+            .filter(m -> m.getType() == CashMovementType.ENTRADA)
+            .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal exitsTotal = movements.stream()
+            .filter(m -> m.getType() == CashMovementType.SAIDA)
+            .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new CashSummary(total, donationsTotal.add(entriesTotal), exitsTotal,
+            donationsTotal, movementsBalance, movements.stream().map(this::toItem).toList());
     }
 
     @Transactional
@@ -141,13 +155,93 @@ public class CashMovementService {
         return authentication.getName();
     }
 
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    @Transactional(readOnly = true)
+    public byte[] exportReport() {
+        List<CashMovement> movements = cashMovementRepository.findAllByOrderByCreatedAtAscIdAsc();
+        List<Donation> donations = donationRepository.findByStatusInOrderByConfirmationDateAsc(
+            List.of(DonationStatus.PAGA, DonationStatus.CONFIRMADA_MANUALMENTE));
+        BigDecimal donationsTotal = donationRepository.sumConfirmedAmount();
+        BigDecimal entriesTotal = movements.stream()
+            .filter(m -> m.getType() == CashMovementType.ENTRADA)
+            .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal exitsTotal = movements.stream()
+            .filter(m -> m.getType() == CashMovementType.SAIDA)
+            .map(CashMovement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet summary = workbook.createSheet("Resumo");
+            String[][] totals = {
+                {"Total geral de entradas", money(donationsTotal.add(entriesTotal))},
+                {"  Doações confirmadas", money(donationsTotal)},
+                {"  Entradas manuais", money(entriesTotal)},
+                {"Total de saídas", money(exitsTotal)},
+                {"SALDO ATUAL EM CAIXA", money(donationsTotal.add(entriesTotal).subtract(exitsTotal))},
+            };
+            for (int i = 0; i < totals.length; i++) {
+                Row row = summary.createRow(i);
+                row.createCell(0).setCellValue(totals[i][0]);
+                row.createCell(1).setCellValue(totals[i][1]);
+            }
+            summary.autoSizeColumn(0);
+            summary.autoSizeColumn(1);
+
+            Sheet movementSheet = workbook.createSheet("Entradas e saídas");
+            Row movementHeader = movementSheet.createRow(0);
+            String[] movementColumns = {"Data", "Tipo", "Descrição", "Valor", "Registrado por"};
+            for (int i = 0; i < movementColumns.length; i++) {
+                movementHeader.createCell(i).setCellValue(movementColumns[i]);
+            }
+            int movementRow = 1;
+            for (CashMovement m : movements) {
+                Row row = movementSheet.createRow(movementRow++);
+                row.createCell(0).setCellValue(m.getCreatedAt() == null ? "" : m.getCreatedAt().format(DATE_FORMAT));
+                row.createCell(1).setCellValue(m.getType() == CashMovementType.ENTRADA ? "ENTRADA" : "SAIDA");
+                row.createCell(2).setCellValue(m.getDescription());
+                row.createCell(3).setCellValue(m.getAmount().doubleValue());
+                row.createCell(4).setCellValue(m.getCreatedBy() == null ? "" : m.getCreatedBy());
+            }
+            for (int i = 0; i < movementColumns.length; i++) {
+                movementSheet.autoSizeColumn(i);
+            }
+
+            Sheet donationSheet = workbook.createSheet("Doações confirmadas");
+            Row donationHeader = donationSheet.createRow(0);
+            String[] donationColumns = {"Data confirmação", "Doador", "Tipo", "Valor", "Observação"};
+            for (int i = 0; i < donationColumns.length; i++) {
+                donationHeader.createCell(i).setCellValue(donationColumns[i]);
+            }
+            int donationRow = 1;
+            for (Donation d : donations) {
+                Row row = donationSheet.createRow(donationRow++);
+                row.createCell(0).setCellValue(d.getConfirmationDate() == null ? "" : d.getConfirmationDate().format(DATE_FORMAT));
+                row.createCell(1).setCellValue(Boolean.TRUE.equals(d.getIsAnonymous()) ? "Anônimo" : (d.getDonorName() == null ? "" : d.getDonorName()));
+                row.createCell(2).setCellValue(d.getType() == null ? "" : d.getType().name());
+                row.createCell(3).setCellValue(d.getAmount() == null ? 0 : d.getAmount().doubleValue());
+                row.createCell(4).setCellValue(d.getObservation() == null ? "" : d.getObservation());
+            }
+            for (int i = 0; i < donationColumns.length; i++) {
+                donationSheet.autoSizeColumn(i);
+            }
+            workbook.write(out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException("Não foi possível gerar o relatório de caixa.", e);
+        }
+    }
+
+    private String money(BigDecimal value) {
+        return "R$ " + String.format(java.util.Locale.forLanguageTag("pt-BR"), "%,.2f", value);
+    }
+
     private CashItem toItem(CashMovement m) {
         return new CashItem(m.getId(), m.getType().name(), m.getAmount(), m.getDescription(),
             m.getAttachmentName() != null, m.getCreatedBy(), m.getCreatedAt());
     }
 
-    public record CashSummary(BigDecimal total, BigDecimal donationsTotal,
-                              BigDecimal movementsBalance, List<CashItem> movements) {}
+    public record CashSummary(BigDecimal total, BigDecimal grandTotal, BigDecimal exitsTotal,
+                              BigDecimal donationsTotal, BigDecimal movementsBalance,
+                              List<CashItem> movements) {}
 
     public record CashItem(Long id, String type, BigDecimal amount, String description,
                            boolean hasAttachment, String createdBy, java.time.LocalDateTime createdAt) {}
