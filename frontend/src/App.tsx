@@ -34,6 +34,7 @@ import ReportsPage from './pages/ReportsPage'
 import SettingsPage from './pages/SettingsPage'
 // Reabre em dezembro: import BeneficiaryRegistrationPage from './pages/BeneficiaryRegistrationPage'
 import CompanyPage from './pages/CompanyPage'
+import WhatsAppConnectPage from './pages/WhatsAppConnectPage'
 import AppNavbar from './components/AppNavbar'
 
 function LegacyRedirect({ to }: { to: string }) {
@@ -120,6 +121,7 @@ function AppContent() {
         <Route path="/solicitar-atendimento" element={<Navigate to="/" replace />} />
         <Route path="/cadastro-beneficiado" element={<Navigate to="/" replace />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />
+        <Route path="/conecta" element={<WhatsAppConnectPage />} />
         <Route path="/set-password" element={<LegacyRedirect to="/definir-senha" />} />
         <Route path="/definir-senha" element={<SetPasswordPage />} />
         <Route path="/entrar" element={isAuthenticated ? <Navigate to="/painel" replace /> : <LoginPage />} />
