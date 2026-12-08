@@ -38,3 +38,16 @@ services:
         sync: false
       - key: SWAGGER_ENABLED
         value: "false"
+  - type: web
+    name: whatsapp-sender
+    runtime: node
+    rootDir: whatsapp-sender
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        sync: false
+      - key: WA_PAIR_PHONE
+        value: "5524981737712"

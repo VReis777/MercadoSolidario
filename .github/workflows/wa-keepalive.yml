@@ -1,0 +1,15 @@
+name: wa-keepalive
+
+# Render free hiberna após ~15 min sem tráfego HTTP.
+# Este ping mantém o whatsapp-sender acordado para processar a fila wa_outbox.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping whatsapp-sender
+        run: curl -fsS --max-time 90 https://whatsapp-sender.onrender.com/health || true

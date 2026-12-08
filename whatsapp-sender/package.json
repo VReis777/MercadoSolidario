@@ -1,0 +1,15 @@
+{
+  "name": "whatsapp-sender",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sender Baileys persistente: sessão e fila de mensagens no Postgres",
+  "main": "service.js",
+  "scripts": {
+    "start": "node service.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.1.1",
+    "pg": "^8.13.1"
+  }
+}
