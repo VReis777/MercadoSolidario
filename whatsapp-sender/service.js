@@ -139,19 +139,15 @@ async function startSocket() {
       // chaves parciais que quebram a próxima tentativa ("private key length").
       // Limpa e recomeça o ciclo de QR do zero.
       const hasSession = !!(sock && sock.authState && sock.authState.creds && sock.authState.creds.me);
-      // Após parear com sucesso o Baileys fecha com 515/408 ("restart
-      // required") antes do 'open'. Se o banco já tem creds.me, a sessão
-      // está salva — NÃO pode limpar, senão entra em loop de QR.
-      let hasSavedSession = false;
-      try {
-        const row = (await pool.query("SELECT value FROM wa_auth WHERE key='creds'")).rows[0];
-        const c = row && (typeof row.value === 'string' ? JSON.parse(row.value) : row.value);
-        hasSavedSession = !!(c && c.me);
-      } catch (_) {}
+      // Após parear, o Baileys fecha com 515/408 ("restart required") e as
+      // credenciais são salvas no banco com alguns ms de atraso — qualquer
+      // limpeza aqui corre o risco de apagar uma sessão recém-criada.
+      // Credenciais realmente corrompidas são detectadas pelo erro
+      // "private key" (ou falhas repetidas) e limpas pelo branch 'corrupt'.
       // Credenciais corrompidas nunca chegam ao 'open': depois de 2 falhas
       // seguidas sem abrir, descarta o estado e recomeça o pareamento.
       const corrupt = /private key/i.test(errMsg) || (!openedThisProcess && hasSession && ++closeFails >= 2);
-      if (code === DisconnectReason.loggedOut || corrupt || (!hasSession && !hasSavedSession && code === 408)) {
+      if (code === DisconnectReason.loggedOut || corrupt) {
         if (code === DisconnectReason.loggedOut) {
           console.log('Sessão invalidada (loggedOut) — limpando credenciais para re-parear.');
         } else {
