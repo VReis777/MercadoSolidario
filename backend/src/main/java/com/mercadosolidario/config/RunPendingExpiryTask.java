@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
- * Regra do prazo de pagamento do Run: em 12/12 as inscrições pendentes
+ * Regra do prazo de pagamento do Run: em 11/12 as inscrições pendentes
  * recebem aviso por e-mail de manhã e, se não pagarem até o meio-dia,
  * são canceladas automaticamente — liberando as vagas.
  */
@@ -20,11 +20,11 @@ import java.time.ZoneId;
 public class RunPendingExpiryTask {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
-    private static final LocalDate DEADLINE = LocalDate.of(2026, 12, 12);
+    private static final LocalDate DEADLINE = LocalDate.of(2026, 12, 11);
 
     private final RunService runService;
 
-    /** 12/12 às 08:00 — e-mail de último aviso para quem ainda não pagou. */
+    /** 11/12 às 08:00 — e-mail de último aviso para quem ainda não pagou. */
     @Scheduled(cron = "0 0 8 * * *", zone = "America/Sao_Paulo")
     public void warnPending() {
         if (!LocalDate.now(ZONE).equals(DEADLINE)) {
@@ -38,7 +38,7 @@ public class RunPendingExpiryTask {
         }
     }
 
-    /** 12/12 às 12:00 — cancela as pendências restantes e libera as vagas. */
+    /** 11/12 às 12:00 — cancela as pendências restantes e libera as vagas. */
     @Scheduled(cron = "0 0 12 * * *", zone = "America/Sao_Paulo")
     public void expirePending() {
         if (!LocalDate.now(ZONE).equals(DEADLINE)) {
