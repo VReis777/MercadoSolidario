@@ -81,6 +81,7 @@ let tickTimer = null;
 let stopping = false;
 let openedThisProcess = false;
 let closeFails = 0;
+let loadedSession = false;
 
 function jid(phone) {
   let d = String(phone).replace(/\D/g, '');
@@ -93,6 +94,9 @@ async function startSocket() {
   const { state, saveCreds } = await usePgAuthState();
   const registered = !!(await pool.query("SELECT 1 FROM wa_auth WHERE key='creds'")).rows.length
     && state.creds.me;
+  // Sessão vinda do banco (vs. pareamento novo neste socket): só sessão
+  // carregada pode ser "corrompida" — pareamento novo nunca é apagado.
+  loadedSession = !!registered;
 
   const { version } = await fetchLatestBaileysVersion();
   sock = makeWASocket({
@@ -146,7 +150,7 @@ async function startSocket() {
       // "private key" (ou falhas repetidas) e limpas pelo branch 'corrupt'.
       // Credenciais corrompidas nunca chegam ao 'open': depois de 2 falhas
       // seguidas sem abrir, descarta o estado e recomeça o pareamento.
-      const corrupt = /private key/i.test(errMsg) || (!openedThisProcess && hasSession && ++closeFails >= 2);
+      const corrupt = /private key/i.test(errMsg) || (loadedSession && !openedThisProcess && hasSession && ++closeFails >= 2);
       if (code === DisconnectReason.loggedOut || corrupt) {
         if (code === DisconnectReason.loggedOut) {
           console.log('Sessão invalidada (loggedOut) — limpando credenciais para re-parear.');
