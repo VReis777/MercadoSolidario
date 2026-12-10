@@ -12,6 +12,22 @@ const MAX_ATTEMPTS = 3;
 
 const pool = new Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 });
 
+// Push do QR para a página /conecta do site (mesmo fluxo do pair-push.js)
+const LINK_API = process.env.WHATSAPP_LINK_API || 'https://mercadosolidario-api.onrender.com';
+const LINK_KEY = process.env.WHATSAPP_LINK_KEY || '';
+async function pushLink(payload) {
+  if (!LINK_KEY) return;
+  try {
+    await fetch(`${LINK_API}/api/public/whatsapp-link/qr`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: LINK_KEY, ...payload }),
+    });
+  } catch (e) {
+    console.log('push /conecta falhou:', e.message);
+  }
+}
+
 // ---------- Auth state no Postgres ----------
 async function usePgAuthState() {
   const getJson = async (key) => {
@@ -63,6 +79,8 @@ let pairingPhone = (process.env.WA_PAIR_PHONE || '').replace(/\D/g, '');
 let reconnectTimer = null;
 let tickTimer = null;
 let stopping = false;
+let openedThisProcess = false;
+let closeFails = 0;
 
 function jid(phone) {
   let d = String(phone).replace(/\D/g, '');
@@ -100,18 +118,36 @@ async function startSocket() {
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
-    if (qr) console.log('QR disponível (use /pair para código).');
+    if (qr) {
+      console.log('Novo QR — enviando para /conecta.');
+      await pushLink({ qr });
+    }
     if (connection === 'open') {
       connected = true;
+      openedThisProcess = true;
+      closeFails = 0;
       pairingCode = null;
       console.log('✅ WhatsApp conectado:', sock.user && sock.user.id);
+      await pushLink({ status: 'CONNECTED' });
     }
     if (connection === 'close') {
       connected = false;
       const code = lastDisconnect && lastDisconnect.error && lastDisconnect.error.output
         ? lastDisconnect.error.output.statusCode : null;
-      if (code === DisconnectReason.loggedOut) {
-        console.log('Sessão invalidada (loggedOut) — limpando credenciais para re-parear.');
+      const errMsg = (lastDisconnect && lastDisconnect.error && lastDisconnect.error.message) || '';
+      // Ainda não pareado (sem creds.me): qualquer fechamento pode deixar
+      // chaves parciais que quebram a próxima tentativa ("private key length").
+      // Limpa e recomeça o ciclo de QR do zero.
+      const hasSession = !!(sock && sock.authState && sock.authState.creds && sock.authState.creds.me);
+      // Credenciais corrompidas nunca chegam ao 'open': depois de 2 falhas
+      // seguidas sem abrir, descarta o estado e recomeça o pareamento.
+      const corrupt = /private key/i.test(errMsg) || (!openedThisProcess && hasSession && ++closeFails >= 2);
+      if (code === DisconnectReason.loggedOut || corrupt || (!hasSession && code === 408)) {
+        if (code === DisconnectReason.loggedOut) {
+          console.log('Sessão invalidada (loggedOut) — limpando credenciais para re-parear.');
+        } else {
+          console.log('Pareamento incompleto — limpando estado parcial e gerando novo QR.');
+        }
         await pool.query('DELETE FROM wa_auth').catch(() => {});
         setTimeout(() => { if (!stopping) startSocket().catch(console.error); }, 3000);
         return;
