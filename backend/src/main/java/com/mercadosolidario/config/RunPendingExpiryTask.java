@@ -6,7 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
@@ -49,6 +51,20 @@ public class RunPendingExpiryTask {
             log.info("Expiração de pendências: {} inscrições canceladas.", count);
         } catch (RuntimeException exception) {
             log.error("Falha ao expirar pendências: {}", exception.getMessage(), exception);
+        }
+    }
+
+    /** A cada minuto — cancela pendências com mais de 30 min sem pagamento. */
+    @Scheduled(cron = "0 * * * * *", zone = "America/Sao_Paulo")
+    public void expireStale() {
+        try {
+            int count = runService.expirePendingOlderThan(
+                Duration.ofMinutes(30), LocalDateTime.now(ZONE));
+            if (count > 0) {
+                log.info("Pendências expiradas (>30min sem pagamento): {} inscrições.", count);
+            }
+        } catch (RuntimeException exception) {
+            log.error("Falha ao expirar pendências antigas: {}", exception.getMessage(), exception);
         }
     }
 }

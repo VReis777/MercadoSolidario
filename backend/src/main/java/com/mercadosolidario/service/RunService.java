@@ -1140,6 +1140,27 @@ public class RunService {
         return pendentes.size();
     }
 
+    /**
+     * Cancela inscrições PENDENTES criadas há mais de `maxAge` — a vaga
+     * fica presa por no máximo esse tempo se a pessoa não pagar.
+     */
+    @Transactional
+    public int expirePendingOlderThan(java.time.Duration maxAge, java.time.LocalDateTime now) {
+        java.time.LocalDateTime cutoff = now.minus(maxAge);
+        List<RunRegistration> stale = registrationRepository.findByStatus("PENDENTE").stream()
+            .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().isBefore(cutoff))
+            .toList();
+        for (RunRegistration r : stale) {
+            r.setStatus("CANCELADA");
+            audit("RUN_REGISTRATION_EXPIRED", r.getId(),
+                "motivo=pendente ha mais de " + maxAge.toMinutes() + "min,name=" + r.getFullName());
+        }
+        if (!stale.isEmpty()) {
+            registrationRepository.saveAll(stale);
+        }
+        return stale.size();
+    }
+
     @Transactional
     public RunStatusResponse cancel(Long id) {
         RunRegistration registration = registrationRepository.findByIdForUpdate(id)
