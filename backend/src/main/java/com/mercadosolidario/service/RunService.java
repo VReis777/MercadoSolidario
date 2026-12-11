@@ -1250,10 +1250,15 @@ public class RunService {
             .orElseThrow(() -> new ResourceNotFoundException("Código de inscrição inválido."));
         String qr = pixPayloadGenerator.generateQrCodeDataUri(
             frontendBaseUrl + "/run/verificar/" + code);
+        Integer bib = null;
+        if ("PAGA".equals(registration.getStatus())) {
+            int pos = registrationRepository.findPaidIdsInBibOrder().indexOf(registration.getId());
+            if (pos >= 0) bib = pos + 1;
+        }
         return new RunVerifyResponse(
             registration.getId(), registration.getFullName(), registration.getModality(),
             registration.getShirtSize(), registration.getStatus(),
-            registration.getKitDeliveredAt(), registration.getKitDeliveredBy(), qr);
+            registration.getKitDeliveredAt(), registration.getKitDeliveredBy(), bib, qr);
     }
 
     private String actor() {

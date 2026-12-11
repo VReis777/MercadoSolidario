@@ -52,6 +52,7 @@ export interface RunVerify {
   status: string
   kitDeliveredAt: string | null
   kitDeliveredBy: string | null
+  bibNumber: number | null
   qrUri: string
 }
 

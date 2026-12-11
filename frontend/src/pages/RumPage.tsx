@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogTitle,
   Grid,
+  LinearProgress,
   Paper,
   Stack,
   TextField,
@@ -22,11 +23,23 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import MapIcon from '@mui/icons-material/Map'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import QrCode2Icon from '@mui/icons-material/QrCode2'
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
+import CreditCardIcon from '@mui/icons-material/CreditCard'
+import HowToRegIcon from '@mui/icons-material/HowToReg'
+import EventAvailableIcon from '@mui/icons-material/EventAvailable'
+import CardGiftcardIcon from '@mui/icons-material/CardGiftcard'
 import { useNavigate } from 'react-router-dom'
 import runService, { RunInfo, RunRegistration, RunStatus } from '../services/runService'
 import { getApiErrorMessage } from '../utils/apiError'
 
 const SHIRT_SIZES = ['P', 'M', 'G', 'GG']
+
+const EVENT_DATE = new Date('2026-12-13T08:00:00-03:00')
+
+function daysUntilEvent(): number {
+  return Math.max(0, Math.ceil((EVENT_DATE.getTime() - Date.now()) / 86400000))
+}
 
 function fmtBRL(value: number): string {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -191,6 +204,21 @@ function RumPage() {
         <Typography sx={{ color: '#EAF0FF', mt: 0.5 }}>
           100% da arrecadação revertida para o Mercado Solidário.
         </Typography>
+        <Paper
+          elevation={0}
+          sx={{
+            display: 'inline-flex', alignItems: 'center', gap: 1.5, mt: 2.5,
+            px: 3, py: 1.5, borderRadius: 99, bgcolor: 'rgba(255,255,255,.12)',
+            border: '1px solid rgba(255,255,255,.25)',
+          }}
+        >
+          <EventAvailableIcon sx={{ color: '#FFC42E' }} />
+          <Typography sx={{ color: '#FFFFFF', fontWeight: 700 }}>
+            {daysUntilEvent() > 0
+              ? `${daysUntilEvent()} ${daysUntilEvent() === 1 ? 'dia' : 'dias'} para a largada`
+              : 'É hoje! Bom corrida!'}
+          </Typography>
+        </Paper>
       </Box>
 
       <Container maxWidth="md" sx={{ py: { xs: 6, md: 8 } }}>
@@ -220,6 +248,20 @@ function RumPage() {
                     ? `${modality.remaining} de ${modality.slots} vagas disponíveis`
                     : 'Vagas esgotadas'}
                 </Typography>
+                <LinearProgress
+                  variant="determinate"
+                  value={modality.slots > 0
+                    ? Math.round(((modality.slots - modality.remaining) / modality.slots) * 100)
+                    : 100}
+                  sx={{
+                    mt: 1.5, height: 8, borderRadius: 99,
+                    bgcolor: '#EEF1F6',
+                    '& .MuiLinearProgress-bar': {
+                      bgcolor: modality.modality === '3KM' ? '#FFC42E' : '#19B8D2',
+                      borderRadius: 99,
+                    },
+                  }}
+                />
                 <Button
                   variant="contained"
                   disabled={modality.remaining <= 0}
@@ -250,6 +292,31 @@ function RumPage() {
             <Typography sx={{ color: '#44506B' }}>Carregando modalidades…</Typography>
           )}
         </Grid>
+
+        {/* Como funciona */}
+        <Paper
+          elevation={0}
+          sx={{ mt: 6, p: 4, borderRadius: 3, bgcolor: '#FFFFFF', border: '1px solid #E3E8EF' }}
+        >
+          <Typography variant="h5" sx={{ fontWeight: 800, color: '#1B2A6B', mb: 3, textAlign: 'center' }}>
+            Como funciona
+          </Typography>
+          <Grid container spacing={3}>
+            {[
+              { icon: <HowToRegIcon sx={{ fontSize: 40, color: '#FFC42E' }} />, title: '1. Inscreva-se', text: 'Escolha 3KM ou 7KM e preencha seus dados — leva menos de 1 minuto.' },
+              { icon: <AccountBalanceIcon sx={{ fontSize: 40, color: '#19B8D2' }} />, title: '2. Pague', text: 'PIX ou cartão — a confirmação é automática e sua vaga fica garantida na hora.' },
+              { icon: <CardGiftcardIcon sx={{ fontSize: 40, color: '#1B2A6B' }} />, title: '3. Retire o kit', text: 'No dia do evento, apresente o QR Code que chega no seu e-mail e receba camisa + medalha.' },
+            ].map((step) => (
+              <Grid item xs={12} sm={4} key={step.title}>
+                <Stack alignItems="center" spacing={1} textAlign="center">
+                  {step.icon}
+                  <Typography sx={{ fontWeight: 800, color: '#1B2A6B' }}>{step.title}</Typography>
+                  <Typography variant="body2" sx={{ color: '#44506B' }}>{step.text}</Typography>
+                </Stack>
+              </Grid>
+            ))}
+          </Grid>
+        </Paper>
 
         {/* Kit do Atleta — imagem oficial chega do Pastor e entra em /rum-kit.jpg */}
         <Paper
@@ -420,20 +487,32 @@ function RumPage() {
                 inputProps={{ min: 0, step: 1 }}
                 helperText="Quer ajudar além da inscrição? Some um valor aqui — 100% vai para as famílias."
               />
-              <Stack direction="row" spacing={1}>
-                <Button
-                  variant={method === 'PIX' ? 'contained' : 'outlined'}
-                  onClick={() => setMethod('PIX')} fullWidth
-                >
-                  PIX
-                </Button>
-                <Button
-                  variant={method === 'CARTAO' ? 'contained' : 'outlined'}
-                  onClick={() => setMethod('CARTAO')} fullWidth
-                >
-                  Cartão
-                </Button>
-              </Stack>
+              <Grid container spacing={1}>
+                {([
+                  { key: 'PIX' as const, icon: <QrCode2Icon />, label: 'PIX', hint: 'Confirmação na hora' },
+                  { key: 'CARTAO' as const, icon: <CreditCardIcon />, label: 'Cartão', hint: '+ R$ 7,00 de taxa' },
+                ]).map((opt) => (
+                  <Grid item xs={6} key={opt.key}>
+                    <Paper
+                      elevation={0}
+                      onClick={() => setMethod(opt.key)}
+                      sx={{
+                        p: 1.5, textAlign: 'center', cursor: 'pointer', height: '100%',
+                        border: method === opt.key ? '2px solid #1B2A6B' : '1px solid #E3E8EF',
+                        borderRadius: 2, bgcolor: method === opt.key ? '#F4F7FF' : '#FFFFFF',
+                        transition: 'border-color .15s, background .15s',
+                        '&:hover': { borderColor: '#1B2A6B' },
+                      }}
+                    >
+                      <Box sx={{ color: method === opt.key ? '#1B2A6B' : '#44506B', display: 'flex', justifyContent: 'center' }}>
+                        {opt.icon}
+                      </Box>
+                      <Typography sx={{ fontWeight: 800, color: '#1B2A6B', mt: 0.5 }}>{opt.label}</Typography>
+                      <Typography variant="caption" sx={{ color: '#44506B' }}>{opt.hint}</Typography>
+                    </Paper>
+                  </Grid>
+                ))}
+              </Grid>
               {method === 'CARTAO' && info && (
                 <Typography variant="body2" sx={{ color: '#44506B' }}>
                   Inscrição {fmtBRL(info.amount + (Number(extraDonation) || 0))} + taxa de

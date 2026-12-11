@@ -104,6 +104,21 @@ function RunVerifyPage() {
               <Typography variant="h5" sx={{ fontWeight: 800, color: '#1B2A6B', mt: 1 }}>
                 {paid ? 'INSCRITO CONFIRMADO' : 'NÃO CONFIRMADO'}
               </Typography>
+              {paid && verify.bibNumber != null && (
+                <Box
+                  sx={{
+                    display: 'inline-block', mt: 1, px: 3, py: 1, borderRadius: 2,
+                    bgcolor: '#FFC42E', color: '#1B2A6B',
+                  }}
+                >
+                  <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>
+                    Nº DE PEITO
+                  </Typography>
+                  <Typography sx={{ fontWeight: 900, fontSize: 40, lineHeight: 1 }}>
+                    {verify.bibNumber}
+                  </Typography>
+                </Box>
+              )}
               <Typography variant="h6" sx={{ color: '#1B2A6B', mt: 2 }}>
                 {verify.fullName}
               </Typography>
