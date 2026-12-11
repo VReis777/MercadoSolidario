@@ -20,12 +20,12 @@ function RunPaymentReturnPage() {
   const [payError, setPayError] = useState('')
   const [pixInfo, setPixInfo] = useState<{ pixCode: string; pixQrUri: string | null } | null>(null)
 
-  const payNow = async () => {
+  const payNow = async (method?: 'PIX' | 'CARTAO') => {
     if (!id || !key) return
     setPayBusy(true)
     setPayError('')
     try {
-      const link = await runService.publicPaymentLink(Number(id), key)
+      const link = await runService.publicPaymentLink(Number(id), key, method)
       if (link.checkoutUrl) {
         window.location.href = link.checkoutUrl
         return
@@ -127,10 +127,9 @@ function RunPaymentReturnPage() {
                 Inscrição registrada — pagamento pendente
               </Typography>
               <Typography sx={{ color: '#44506B', mb: 3 }}>
-                O pagamento por cartão está temporariamente indisponível. Sua inscrição
-                ficou pendente e, assim que o pagamento for confirmado, enviaremos o
-                QR code do kit por e-mail/WhatsApp. Se você pagou por PIX, a equipe
-                do projeto valida e libera normalmente — é só apresentar o comprovante
+                Sua inscrição está pendente de pagamento. Escolha abaixo a forma
+                de pagamento — se você pagou por PIX direto, a equipe do projeto
+                valida e libera normalmente; é só apresentar o comprovante
                 na retirada.
               </Typography>
               {payError && (
@@ -152,10 +151,21 @@ function RunPaymentReturnPage() {
                 </Box>
               )}
               {!pixInfo && (
-                <Button variant="contained" disabled={payBusy} onClick={() => void payNow()}
-                  sx={{ fontWeight: 700, mb: 2, bgcolor: '#F0A202', '&:hover': { bgcolor: '#D18F00' } }}>
-                  {payBusy ? 'Gerando link…' : 'Pagar agora'}
-                </Button>
+                <>
+                  <Typography sx={{ color: '#44506B', mb: 2, fontSize: 14 }}>
+                    Escolha como prefere pagar:
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', flexWrap: 'wrap', mb: 2 }}>
+                    <Button variant="contained" disabled={payBusy} onClick={() => void payNow('PIX')}
+                      sx={{ fontWeight: 700, bgcolor: '#2E9E5B', '&:hover': { bgcolor: '#237A49' } }}>
+                      {payBusy ? 'Gerando…' : 'Pagar com PIX'}
+                    </Button>
+                    <Button variant="outlined" disabled={payBusy} onClick={() => void payNow('CARTAO')}
+                      sx={{ fontWeight: 700, color: '#1B2A6B', borderColor: '#1B2A6B' }}>
+                      Pagar no cartão
+                    </Button>
+                  </Box>
+                </>
               )}
             </>
           )}

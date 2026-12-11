@@ -74,7 +74,8 @@ public class RunDtos {
         LocalDateTime paidAt,
         String checkinCode,
         LocalDateTime kitDeliveredAt,
-        String kitDeliveredBy
+        String kitDeliveredBy,
+        String paymentMethod
     ) {}
 
     public record AdminRunRegistrationResponse(

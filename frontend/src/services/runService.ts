@@ -41,6 +41,7 @@ export interface RunStatus {
   paidAt: string | null
   checkinCode: string | null
   kitDeliveredAt: string | null
+  paymentMethod?: string
 }
 
 export interface RunVerify {
@@ -130,8 +131,10 @@ const runService = {
     const { data } = await api.post<{ checkoutUrl: string }>(`/rum/registrations/${id}/payment-link`)
     return data.checkoutUrl
   },
-  publicPaymentLink: async (id: number, accessKey: string): Promise<{ pixCode?: string; pixQrUri?: string; checkoutUrl?: string }> => {
-    const { data } = await publicApi.get(`/api/public/rum/registrations/${id}/payment-link?key=${accessKey}`)
+  publicPaymentLink: async (id: number, accessKey: string, method?: string): Promise<{ pixCode?: string; pixQrUri?: string; checkoutUrl?: string }> => {
+    const params = new URLSearchParams({ key: accessKey })
+    if (method) params.set('method', method)
+    const { data } = await publicApi.get(`/api/public/rum/registrations/${id}/payment-link?${params}`)
     return data
   },
   resendQrEmail: async (id: number): Promise<void> => {

@@ -1023,6 +1023,15 @@ public class RunService {
      */
     @Transactional
     public RunPaymentGateway.Charge publicPaymentLink(Long id, String key) {
+        return publicPaymentLink(id, key, null);
+    }
+
+    /**
+     * Gera cobrança para inscrição pendente. Se `method` for informado
+     * (PIX/CARTAO) e diferente do método atual, a inscrição é atualizada —
+     * permite ao próprio inscrito trocar a forma de pagamento.
+     */
+    public RunPaymentGateway.Charge publicPaymentLink(Long id, String key, String method) {
         RunRegistration registration = registrationRepository.findByIdForUpdate(id)
             .orElseThrow(() -> new ResourceNotFoundException("Inscrição não encontrada"));
         if (key == null || registration.getAccessKey() == null
@@ -1031,6 +1040,18 @@ public class RunService {
         }
         if (!"PENDENTE".equals(registration.getStatus())) {
             throw new ConflictException("Esta inscrição não está pendente de pagamento.");
+        }
+        if (method != null && !method.isBlank()) {
+            String requested = method.trim().toUpperCase();
+            if (!requested.equals("PIX") && !requested.equals("CARTAO")) {
+                throw new IllegalArgumentException("Forma de pagamento inválida — PIX ou cartão.");
+            }
+            if (!requested.equals(registration.getPaymentMethod())) {
+                registration.setPaymentMethod(requested);
+                registration.setPaymentRef(null);
+                registrationRepository.save(registration);
+                audit("RUN_PAYMENT_METHOD_CHANGED", registration.getId(), "para=" + requested);
+            }
         }
         if (!paymentGateway.isEnabled()) {
             throw new ConflictException("Pagamento online indisponível no momento — a equipe enviará as instruções pelo WhatsApp/e-mail.");
@@ -1461,7 +1482,8 @@ public class RunService {
     private RunStatusResponse toStatus(RunRegistration r) {
         return new RunStatusResponse(r.getId(), r.getFullName(), r.getModality(),
             r.getShirtSize(), r.getStatus(), r.getAmount(), r.getPaidAt(),
-            r.getCheckinCode(), r.getKitDeliveredAt(), r.getKitDeliveredBy());
+            r.getCheckinCode(), r.getKitDeliveredAt(), r.getKitDeliveredBy(),
+            r.getPaymentMethod());
     }
 
     private void audit(String action, Long entityId, String details) {

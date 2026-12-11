@@ -50,8 +50,9 @@ public class PublicRunController {
     // Nova cobrança para inscrição pendente — usado pelo link do e-mail de retentativa.
     @GetMapping("/registrations/{id}/payment-link")
     public Map<String, String> paymentLink(@PathVariable Long id,
-                                           @RequestParam(required = false) String key) {
-        RunPaymentGateway.Charge charge = runService.publicPaymentLink(id, key);
+                                           @RequestParam(required = false) String key,
+                                           @RequestParam(required = false) String method) {
+        RunPaymentGateway.Charge charge = runService.publicPaymentLink(id, key, method);
         Map<String, String> response = new java.util.HashMap<>();
         if (charge.pixCode() != null) response.put("pixCode", charge.pixCode());
         if (charge.pixCode() != null) {
