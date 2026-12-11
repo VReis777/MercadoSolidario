@@ -478,7 +478,11 @@ function RumPage() {
                 SelectProps={{ native: true }}
               >
                 <option value="">Escolha…</option>
-                {SHIRT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+                {SHIRT_SIZES.map((size) => (
+                  <option key={size} value={size} disabled={size === 'P'}>
+                    {size}{size === 'P' ? ' — esgotado' : ''}
+                  </option>
+                ))}
               </TextField>
               <TextField
                 fullWidth type="number" label="Doação extra (opcional, em R$)"

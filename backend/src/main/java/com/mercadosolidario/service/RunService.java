@@ -121,7 +121,10 @@ public class RunService {
         }
         String shirtSize = request.shirtSize() != null ? request.shirtSize().trim().toUpperCase() : "";
         if (!SHIRT_SIZES.contains(shirtSize)) {
-            throw new IllegalArgumentException("Informe o tamanho da camisa — opções: P, M, G ou GG.");
+            throw new IllegalArgumentException("Informe o tamanho da camisa — opções: M, G ou GG.");
+        }
+        if ("P".equals(shirtSize)) {
+            throw new IllegalArgumentException("Camisas tamanho P esgotaram — escolha M, G ou GG.");
         }
 
         // Uma pessoa = uma inscrição ativa: mesmo e-mail ou mesmo telefone
