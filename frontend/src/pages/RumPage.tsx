@@ -29,7 +29,7 @@ import CreditCardIcon from '@mui/icons-material/CreditCard'
 import HowToRegIcon from '@mui/icons-material/HowToReg'
 import EventAvailableIcon from '@mui/icons-material/EventAvailable'
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcard'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import runService, { RunInfo, RunRegistration, RunStatus } from '../services/runService'
 import { getApiErrorMessage } from '../utils/apiError'
 
@@ -47,6 +47,8 @@ function fmtBRL(value: number): string {
 
 function RumPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const inviteToken = searchParams.get('invite') || undefined
   const [info, setInfo] = useState<RunInfo | null>(null)
   const [open, setOpen] = useState<string | null>(null) // modalidade escolhida
   const [name, setName] = useState('')
@@ -76,7 +78,7 @@ function RumPage() {
     return () => clearInterval(timer)
   }, [registration, status?.status])
 
-  const paused = Boolean(info?.registrationsPaused)
+  const paused = Boolean(info?.registrationsPaused) && !inviteToken
 
   const openDialog = (modality: string) => {
     if (paused) return
@@ -111,6 +113,7 @@ function RumPage() {
         shirtSize,
         paymentMethod: method,
         ...(Number.isFinite(extra) && extra > 0 ? { extraDonation: extra } : {}),
+        ...(inviteToken ? { inviteToken } : {}),
       })
       setRegistration(created)
       if (created.checkoutUrl) {

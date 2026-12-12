@@ -96,6 +96,7 @@ const runService = {
     shirtSize?: string
     paymentMethod: string
     extraDonation?: number
+    inviteToken?: string
   }): Promise<RunRegistration> => {
     const { data } = await publicApi.post<RunRegistration>('/api/public/rum/registrations', request)
     return data

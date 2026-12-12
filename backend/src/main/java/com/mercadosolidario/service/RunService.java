@@ -105,9 +105,29 @@ public class RunService {
         return "true".equalsIgnoreCase(setting("run.inscriptions_paused"));
     }
 
+    /** Link pessoal de uso único: permite inscrever mesmo com as inscrições encerradas. */
+    private boolean validInviteToken(String token) {
+        return token != null
+            && token.equals(setting("run.invite_token"))
+            && !"true".equals(setting("run.invite_token_used"));
+    }
+
+    private void consumeInviteToken() {
+        SystemSetting used = settingRepository.findByKey("run.invite_token_used")
+            .orElseGet(() -> {
+                SystemSetting s = new SystemSetting();
+                s.setKey("run.invite_token_used");
+                return s;
+            });
+        used.setValue("true");
+        used.setUpdatedAt(LocalDateTime.now());
+        settingRepository.save(used);
+    }
+
     @Transactional
     public RunRegistrationResponse register(RunRegisterRequest request) {
-        if (registrationsPaused()) {
+        boolean invited = validInviteToken(request.inviteToken());
+        if (registrationsPaused() && !invited) {
             throw new ConflictException("Inscrições encerradas.");
         }
         String modality = request.modality().trim().toUpperCase();
@@ -176,6 +196,9 @@ public class RunService {
         registration.setStatus("PENDENTE");
         registration.setAccessKey(UUID.randomUUID().toString().replace("-", ""));
         RunRegistration saved = registrationRepository.save(registration);
+        if (invited) {
+            consumeInviteToken();
+        }
         audit("RUN_REGISTRATION_CREATED", saved.getId(),
             "modality=" + modality + ",method=" + method);
 

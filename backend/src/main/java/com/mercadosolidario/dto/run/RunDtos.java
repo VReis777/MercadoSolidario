@@ -37,7 +37,8 @@ public class RunDtos {
         @NotBlank String modality,
         @NotBlank @Size(max = 10) String shirtSize,
         @NotBlank String paymentMethod,
-        BigDecimal extraDonation
+        BigDecimal extraDonation,
+        String inviteToken
     ) {}
 
     public record RunRegistrationResponse(
