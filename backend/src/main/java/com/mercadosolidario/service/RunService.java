@@ -97,11 +97,19 @@ public class RunService {
             String label = "3KM".equals(modality) ? "3 km — caminhada" : "7 km — corrida";
             return new ModalityInfo(modality, label, slots, registered, remaining);
         }).toList();
-        return new RunInfoResponse(amount, paymentGateway.isEnabled(), paymentGateway.isEnabled(), modalities);
+        return new RunInfoResponse(amount, paymentGateway.isEnabled(), paymentGateway.isEnabled(),
+            registrationsPaused(), modalities);
+    }
+
+    private boolean registrationsPaused() {
+        return "true".equalsIgnoreCase(setting("run.inscriptions_paused"));
     }
 
     @Transactional
     public RunRegistrationResponse register(RunRegisterRequest request) {
+        if (registrationsPaused()) {
+            throw new ConflictException("As inscrições estão pausadas no momento — volte mais tarde.");
+        }
         String modality = request.modality().trim().toUpperCase();
         if (!MODALITIES.contains(modality)) {
             throw new IllegalArgumentException("Modalidade inválida — escolha 3KM ou 7KM.");

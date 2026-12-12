@@ -13,6 +13,7 @@ export interface RunInfo {
   amount: number
   cardEnabled: boolean
   pixAutomatic: boolean
+  registrationsPaused?: boolean
   modalities: RunModalityInfo[]
 }
 

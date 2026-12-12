@@ -24,6 +24,7 @@ public class RunDtos {
         BigDecimal amount,
         boolean cardEnabled,
         boolean pixAutomatic,
+        boolean registrationsPaused,
         List<ModalityInfo> modalities
     ) {}
 

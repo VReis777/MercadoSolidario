@@ -76,7 +76,10 @@ function RumPage() {
     return () => clearInterval(timer)
   }, [registration, status?.status])
 
+  const paused = Boolean(info?.registrationsPaused)
+
   const openDialog = (modality: string) => {
+    if (paused) return
     setOpen(modality)
     setError('')
     setRegistration(null)
@@ -86,7 +89,7 @@ function RumPage() {
   }
 
   const submit = async () => {
-    if (!open) return
+    if (!open || paused) return
     if (!name.trim()) { setError('Informe seu nome completo.'); return }
     if (!email.trim()) { setError('Informe seu e-mail — ele recebe o QR code de retirada do kit.'); return }
     if (!phone.trim()) { setError('Informe telefone/WhatsApp — por ele enviaremos os avisos da retirada do kit.'); return }
@@ -225,6 +228,11 @@ function RumPage() {
         <Typography variant="h4" component="h2" sx={{ color: '#1B2A6B', fontWeight: 800, mb: 4, textAlign: 'center' }}>
           Escolha seu percurso
         </Typography>
+        {paused && (
+          <Alert severity="info" sx={{ mb: 3, textAlign: 'center' }}>
+            As inscrições estão pausadas no momento. Volte amanhã para garantir sua vaga.
+          </Alert>
+        )}
         <Grid container spacing={3} justifyContent="center">
           {info?.modalities.map((modality) => (
             <Grid item xs={12} sm={6} key={modality.modality}>
@@ -264,7 +272,7 @@ function RumPage() {
                 />
                 <Button
                   variant="contained"
-                  disabled={modality.remaining <= 0}
+                  disabled={modality.remaining <= 0 || paused}
                   onClick={() => openDialog(modality.modality)}
                   sx={{
                     mt: 3, fontWeight: 700,
