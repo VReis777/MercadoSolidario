@@ -113,6 +113,15 @@ function RunKitScanPage() {
   const paid = verify?.status === 'PAGA'
   const delivered = Boolean(verify?.kitDeliveredAt)
 
+  // Limpa tudo e reabre a câmera direto pro próximo inscrito.
+  const nextRunner = () => {
+    setVerify(null)
+    setCode('')
+    setMessage('')
+    setError('')
+    void startScanner()
+  }
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
       <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
@@ -224,6 +233,16 @@ function RunKitScanPage() {
                   label={paid ? (delivered ? 'Kit retirado' : 'Paga') : 'Não paga'}
                 />
               </Stack>
+              {paid && verify.bibNumber != null && (
+                <Box sx={{ textAlign: 'center', my: 1.5 }}>
+                  <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.5, color: 'text.secondary' }}>
+                    NÚMERO DE PEITO
+                  </Typography>
+                  <Typography sx={{ fontWeight: 900, fontSize: 56, lineHeight: 1, color: 'primary.main' }}>
+                    {verify.bibNumber}
+                  </Typography>
+                </Box>
+              )}
               <Typography sx={{ mt: 1 }}>
                 {verify.modality === '3KM' ? '3 km — caminhada' : '7 km — corrida'}
               </Typography>
@@ -250,6 +269,13 @@ function RunKitScanPage() {
                   Inscrição não paga — kit não pode ser liberado.
                 </Alert>
               )}
+              <Button
+                variant="outlined" color="primary" fullWidth sx={{ mt: 2, fontWeight: 700 }}
+                startIcon={<QrCodeScannerIcon />}
+                onClick={nextRunner}
+              >
+                {delivered ? 'Entregar próximo kit' : 'Escanear próximo'}
+              </Button>
             </CardContent>
           </Card>
         )}
