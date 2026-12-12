@@ -194,6 +194,7 @@ public class RunDtos {
     public record RunRaceResult(
         String modality,
         LocalDateTime startTime,
+        Boolean started,
         List<RunArrivalResponse> arrivals
     ) {}
 }

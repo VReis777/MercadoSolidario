@@ -73,7 +73,8 @@ export interface RunArrivalResponse {
 
 export interface RunRaceResult {
   modality: string
-  startTime: string
+  startTime: string | null
+  started: boolean
   arrivals: RunArrivalResponse[]
 }
 
@@ -134,6 +135,10 @@ const runService = {
   },
   getRaceResults: async (modality: string): Promise<RunRaceResult> => {
     const { data } = await publicApi.get<RunRaceResult>(`/api/public/rum/results/${modality}`)
+    return data
+  },
+  startRace: async (modality: string): Promise<RunRaceResult> => {
+    const { data } = await publicApi.post<RunRaceResult>(`/api/public/rum/start/${modality}`)
     return data
   },
   kitDelivered: async (code: string): Promise<RunVerify> => {

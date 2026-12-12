@@ -44,6 +44,7 @@ import {
   Assignment as ServiceRequestsIcon,
   PersonAdd as UserManagementIcon,
   DirectionsRun as DirectionsRunIcon,
+  HourglassEmpty as HourglassIcon,
   Public as PublicIcon,
 } from '@mui/icons-material'
 import { styled } from '@mui/material/styles'
@@ -244,6 +245,13 @@ function DashboardPage() {
       requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
     },
     {
+      id: 'run-timing',
+      title: 'Cronômetro',
+      description: 'Registrar chegadas e classificação da corrida',
+      icon: <HourglassIcon />,
+      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+    },
+    {
       id: 'users',
       title: 'Usuários',
       description: 'Cadastrar pessoas e enviar convites de acesso',
@@ -299,6 +307,8 @@ function DashboardPage() {
                 navigate('/inscritosrum')
               } else if (module.id === 'run-verify') {
                 navigate('/verificar-rum')
+              } else if (module.id === 'run-timing') {
+                navigate('/cronometro')
               } else if (module.id === 'users') {
                 navigate('/admin/usuarios')
               }

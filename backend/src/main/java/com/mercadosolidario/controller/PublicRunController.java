@@ -83,6 +83,12 @@ public class PublicRunController {
         return runService.getRaceResults(modality.toUpperCase());
     }
 
+    // Inicia oficialmente uma prova (grava horário da largada).
+    @PostMapping("/start/{modality}")
+    public RunRaceResult startRace(@PathVariable String modality) {
+        return runService.startRace(modality);
+    }
+
     // Webhook do gateway de pagamento (Mercado Pago envia data.id ou ?id&topic).
     // A confirmação real é sempre consultada no gateway — nunca confiamos no corpo.
     @PostMapping("/webhook/{provider}")

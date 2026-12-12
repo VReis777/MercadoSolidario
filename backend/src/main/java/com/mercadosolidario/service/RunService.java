@@ -1584,14 +1584,38 @@ public class RunService {
 
     // ===== CRONOMETRAGEM DA CORRIDA =====
 
-    /** Hora oficial da largada (configurável via system_settings). */
-    private LocalDateTime raceStartTime() {
-        return settingRepository.findByKey("run.race_start_time")
+    /** Hora oficial da largada por modalidade (gravada ao clicar "Iniciar Prova"). */
+    private LocalDateTime raceStartTime(String modality) {
+        String key = "run.race_start_" + modality.toLowerCase();
+        return settingRepository.findByKey(key)
             .map(s -> {
                 try { return LocalDateTime.parse(s.getValue()); }
-                catch (Exception e) { return LocalDateTime.of(2026, 12, 13, 7, 0); }
+                catch (Exception e) { return null; }
             })
-            .orElse(LocalDateTime.of(2026, 12, 13, 7, 0));
+            .orElse(null);
+    }
+
+    /** Inicia oficialmente uma prova — grava o horário atual como largada. */
+    @Transactional
+    public RunRaceResult startRace(String modality) {
+        String mod = modality.toUpperCase();
+        if (!MODALITIES.contains(mod)) {
+            throw new IllegalArgumentException("Modalidade inválida: " + modality);
+        }
+        String key = "run.race_start_" + mod.toLowerCase();
+        String now = LocalDateTime.now().toString();
+        settingRepository.findByKey(key).ifPresentOrElse(
+            s -> { s.setValue(now); s.setUpdatedAt(LocalDateTime.now()); settingRepository.save(s); },
+            () -> {
+                SystemSetting s = new SystemSetting();
+                s.setKey(key);
+                s.setValue(now);
+                s.setDescription("Hora de largada " + mod + " (cronômetro)");
+                settingRepository.save(s);
+            }
+        );
+        audit("RUN_RACE_START", null, "modality=" + mod + ",time=" + now);
+        return getRaceResults(mod);
     }
 
     /** Registra chegada de um corredor pelo número de peito. */
@@ -1630,7 +1654,7 @@ public class RunService {
     @Transactional(readOnly = true)
     public RunRaceResult getRaceResults(String modality) {
         List<RunArrival> arrivals = arrivalRepository.findByModalityOrderByArrivalTimeAsc(modality);
-        LocalDateTime startTime = raceStartTime();
+        LocalDateTime startTime = raceStartTime(modality);
         
         List<RunArrivalResponse> responses = new ArrayList<>();
         int pos = 0;
@@ -1654,12 +1678,12 @@ public class RunService {
             ));
         }
         
-        return new RunRaceResult(modality, startTime, responses);
+        return new RunRaceResult(modality, startTime, startTime != null, responses);
     }
 
     private RunArrivalResponse buildArrivalResponse(RunArrival arrival, RunRegistration reg) {
-        LocalDateTime start = raceStartTime();
-        long seconds = java.time.Duration.between(start, arrival.getArrivalTime()).getSeconds();
+        LocalDateTime start = raceStartTime(arrival.getModality());
+        long seconds = start != null ? java.time.Duration.between(start, arrival.getArrivalTime()).getSeconds() : 0;
         String timeElapsed = String.format("%d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60);
         
         String fullName = reg != null ? reg.getFullName() : "Corredor " + arrival.getBibNumber();
