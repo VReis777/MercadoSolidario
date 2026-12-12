@@ -108,7 +108,7 @@ public class RunService {
     @Transactional
     public RunRegistrationResponse register(RunRegisterRequest request) {
         if (registrationsPaused()) {
-            throw new ConflictException("As inscrições estão pausadas no momento — volte mais tarde.");
+            throw new ConflictException("As inscrições estão temporariamente encerradas.");
         }
         String modality = request.modality().trim().toUpperCase();
         if (!MODALITIES.contains(modality)) {

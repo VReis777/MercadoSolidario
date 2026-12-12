@@ -230,7 +230,7 @@ function RumPage() {
         </Typography>
         {paused && (
           <Alert severity="info" sx={{ mb: 3, textAlign: 'center' }}>
-            As inscrições estão pausadas no momento. Volte amanhã para garantir sua vaga.
+            As inscrições estão temporariamente encerradas. Fique de olho no site para a reabertura.
           </Alert>
         )}
         <Grid container spacing={3} justifyContent="center">
