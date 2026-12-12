@@ -105,28 +105,36 @@ public class RunService {
         return "true".equalsIgnoreCase(setting("run.inscriptions_paused"));
     }
 
-    /** Link pessoal de uso único: permite inscrever mesmo com as inscrições encerradas. */
+    /** Links pessoais de uso único: "run.invite_tokens" guarda tokens separados por vírgula. */
     private boolean validInviteToken(String token) {
-        return token != null
-            && token.equals(setting("run.invite_token"))
-            && !"true".equals(setting("run.invite_token_used"));
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        return java.util.Arrays.stream(setting("run.invite_tokens").split(","))
+            .map(String::trim)
+            .anyMatch(token::equals);
     }
 
-    private void consumeInviteToken() {
-        SystemSetting used = settingRepository.findByKey("run.invite_token_used")
+    private void consumeInviteToken(String token) {
+        String remaining = java.util.Arrays.stream(setting("run.invite_tokens").split(","))
+            .map(String::trim)
+            .filter(t -> !t.isEmpty() && !t.equals(token))
+            .collect(java.util.stream.Collectors.joining(","));
+        SystemSetting s = settingRepository.findByKey("run.invite_tokens")
             .orElseGet(() -> {
-                SystemSetting s = new SystemSetting();
-                s.setKey("run.invite_token_used");
-                return s;
+                SystemSetting n = new SystemSetting();
+                n.setKey("run.invite_tokens");
+                return n;
             });
-        used.setValue("true");
-        used.setUpdatedAt(LocalDateTime.now());
-        settingRepository.save(used);
+        s.setValue(remaining);
+        s.setUpdatedAt(LocalDateTime.now());
+        settingRepository.save(s);
     }
 
     @Transactional
     public RunRegistrationResponse register(RunRegisterRequest request) {
-        boolean invited = validInviteToken(request.inviteToken());
+        String inviteToken = request.inviteToken() != null ? request.inviteToken().trim() : null;
+        boolean invited = validInviteToken(inviteToken);
         if (registrationsPaused() && !invited) {
             throw new ConflictException("Inscrições encerradas.");
         }
@@ -197,7 +205,7 @@ public class RunService {
         registration.setAccessKey(UUID.randomUUID().toString().replace("-", ""));
         RunRegistration saved = registrationRepository.save(registration);
         if (invited) {
-            consumeInviteToken();
+            consumeInviteToken(inviteToken);
         }
         audit("RUN_REGISTRATION_CREATED", saved.getId(),
             "modality=" + modality + ",method=" + method);
