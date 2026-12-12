@@ -1292,8 +1292,8 @@ public class RunService {
             .orElseThrow(() -> new ResourceNotFoundException("Código de inscrição inválido."));
         String qr = pixPayloadGenerator.generateQrCodeDataUri(
             frontendBaseUrl + "/run/verificar/" + code);
-        Integer bib = null;
-        if ("PAGA".equals(registration.getStatus())) {
+        Integer bib = registration.getBibNumber();
+        if (bib == null && "PAGA".equals(registration.getStatus())) {
             int pos = registrationRepository.findPaidIdsInBibOrder().indexOf(registration.getId());
             if (pos >= 0) bib = pos + 1;
         }

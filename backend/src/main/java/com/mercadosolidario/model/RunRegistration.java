@@ -96,6 +96,10 @@ public class RunRegistration {
     @Column(name = "kit_delivered_by", length = 160)
     private String kitDeliveredBy;
 
+    // Número de peito fixo (opcional — sobrescreve a numeração dinâmica).
+    @Column(name = "bib_number")
+    private Integer bibNumber;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

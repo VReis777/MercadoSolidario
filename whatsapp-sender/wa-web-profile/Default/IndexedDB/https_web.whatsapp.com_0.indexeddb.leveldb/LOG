@@ -1,0 +1,25 @@
+2026/12/12-10:27:41.252 5e84 Reusing MANIFEST C:\Users\Home\OneDrive\Área de Trabalho\Mercado Solidário\whatsapp-sender\wa-web-profile\Default\IndexedDB\https_web.whatsapp.com_0.indexeddb.leveldb/MANIFEST-000001
+2026/12/12-10:27:41.254 5e84 Recovering log #585
+2026/12/12-10:27:41.276 5e84 Reusing old log C:\Users\Home\OneDrive\Área de Trabalho\Mercado Solidário\whatsapp-sender\wa-web-profile\Default\IndexedDB\https_web.whatsapp.com_0.indexeddb.leveldb/000585.log 
+2026/12/12-10:27:41.278 5e84 Delete type=2 #584
+2026/12/12-10:27:41.278 5e84 Delete type=2 #586
+2026/12/12-10:27:47.706 5e84 Level-0 table #590: started
+2026/12/12-10:27:47.760 5e84 Level-0 table #590: 1181153 bytes OK
+2026/12/12-10:27:47.765 5e84 Delete type=0 #585
+2026/12/12-10:27:47.775 5a80 Compacting 1@1 + 1@2 files
+2026/12/12-10:27:47.908 5a80 Generated table #591@1: 55206 keys, 2209244 bytes
+2026/12/12-10:27:47.916 5a80 Generated table #592@1: 1837 keys, 97718 bytes
+2026/12/12-10:27:47.916 5a80 Compacted 1@1 + 1@2 files => 2306962 bytes
+2026/12/12-10:27:47.917 5a80 compacted to: files[ 0 0 2 0 0 0 0 ]
+2026/12/12-10:27:54.785 15ac Level-0 table #594: started
+2026/12/12-10:27:54.831 15ac Level-0 table #594: 1124962 bytes OK
+2026/12/12-10:27:54.836 15ac Delete type=2 #587
+2026/12/12-10:27:54.836 15ac Delete type=0 #589
+2026/12/12-10:27:54.836 15ac Delete type=2 #590
+2026/12/12-10:27:55.618 5a80 Compacting 1@1 + 1@2 files
+2026/12/12-10:27:55.755 5a80 Generated table #595@1: 68152 keys, 2216587 bytes
+2026/12/12-10:27:55.776 5a80 Generated table #596@1: 2983 keys, 508141 bytes
+2026/12/12-10:27:55.776 5a80 Compacted 1@1 + 1@2 files => 2724728 bytes
+2026/12/12-10:27:55.777 5a80 compacted to: files[ 0 0 3 0 0 0 0 ]
+2026/12/12-10:27:55.779 5a80 Delete type=2 #591
+2026/12/12-10:27:55.779 5a80 Delete type=2 #594

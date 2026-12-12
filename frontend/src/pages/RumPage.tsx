@@ -208,7 +208,7 @@ function RumPage() {
           <strong>{info ? fmtBRL(info.amount) : 'R$ 100,00'}</strong> por inscrição · <strong>A partir de 18 anos</strong>
         </Typography>
         <Typography sx={{ color: '#EAF0FF', mt: 0.5 }}>
-          100% da arrecadação revertida para o Mercado Solidário.
+          Corra com a gente e seja parte dessa corrente do bem.
         </Typography>
         <Paper
           elevation={0}

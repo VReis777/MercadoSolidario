@@ -1,0 +1,181 @@
+{
+  "exportedAt": "2026-12-11T23:22:27.080Z",
+  "motivo": "Excluidos em 11/12 para permitir re-inscricao (23 por prazo + Alexandra Tinoco 1042 + Edilaine Miguez 1066). Dados parciais recuperados de audit_logs/pendentes_zap.",
+  "registros": [
+    {
+      "id": 8,
+      "name": "SANDRA IZABEL DE ARAUJO BARROS",
+      "phone": "5524992337891",
+      "access_key": "7ea9200ba9a04473935e163a63d44d54",
+      "modality": null
+    },
+    {
+      "id": 9,
+      "name": "Jack",
+      "phone": "5524992559080",
+      "access_key": "546c496e17e6456faee5a466d05f45fb",
+      "modality": null
+    },
+    {
+      "id": 11,
+      "name": "Melissa Barboza Esposti Christ",
+      "phone": "5524992247777",
+      "access_key": "e99083b4df6e4241872a39edbc4ecf7f",
+      "modality": null
+    },
+    {
+      "id": 14,
+      "name": "Natalia Rabello",
+      "phone": "55249883646",
+      "access_key": "df731d36de124eca9b0ce6eedcb3964a",
+      "modality": null
+    },
+    {
+      "id": 43,
+      "name": "Viviane Silva Mattos",
+      "phone": "5524992498478",
+      "access_key": "e8d6b701916b40808ab564d854c7118f",
+      "modality": "7KM"
+    },
+    {
+      "id": 44,
+      "name": "Luciano da Costa Lima",
+      "phone": "5524988014813",
+      "access_key": "aa8e5e00f7cc45baab5a3279113ec20e",
+      "modality": "7KM"
+    },
+    {
+      "id": 47,
+      "name": "Leticia Azevedo",
+      "phone": "5524993023342",
+      "access_key": "4d3b8261461844d98a180fe0908a3991",
+      "modality": "7KM"
+    },
+    {
+      "id": 56,
+      "name": "Cintia mosca",
+      "phone": "5524992898000",
+      "access_key": "b1fa23f879fc4eee9d6fdb28860379c3",
+      "modality": null
+    },
+    {
+      "id": 63,
+      "name": "Vinícius Novais Piccoli",
+      "phone": "5524992590569",
+      "access_key": "d9a582255185411fa8697be81f8447e2",
+      "modality": null
+    },
+    {
+      "id": 1006,
+      "name": "Michael Reis Lúcio",
+      "phone": "5524988097333",
+      "access_key": "e6cbaa1a63864cbaa766fd641633d789",
+      "modality": null
+    },
+    {
+      "id": 1012,
+      "name": "Ricardo de jesus vieira",
+      "phone": "5524981415581",
+      "access_key": "05ba4d3d98e444b28ffe5d905d264c85",
+      "modality": "7KM"
+    },
+    {
+      "id": 1034,
+      "name": "Leonardo Ramos",
+      "phone": "5524992267077",
+      "access_key": "49eebc3e2d8442e0a4f72f842d9c46da",
+      "modality": "7KM"
+    },
+    {
+      "id": 1042,
+      "name": "Alexandra Kaizer Rodrigues Tinoco",
+      "phone": null,
+      "access_key": null,
+      "modality": "7KM"
+    },
+    {
+      "id": 1049,
+      "name": "daniel da silva cesario pires",
+      "phone": "5524992023928",
+      "access_key": "0316ae8827964d63afe7c0aec416df2f",
+      "modality": "7KM"
+    },
+    {
+      "id": 1053,
+      "name": "Loana eline Gonçalves",
+      "phone": "5524988017088",
+      "access_key": "cdbfde9e6c664169b42e0bbd51f9cd73",
+      "modality": "7KM"
+    },
+    {
+      "id": 1061,
+      "name": "Michael Reis Lucio",
+      "phone": "5524988860293",
+      "access_key": "6f7e0e5efb4d4fd7a654857b524929a4",
+      "modality": "7KM"
+    },
+    {
+      "id": 1065,
+      "name": "Guilherme Gomes de",
+      "phone": "5524992467166",
+      "access_key": "a83f274ea3ba4d4f94d215a063b8952b",
+      "modality": "7KM"
+    },
+    {
+      "id": 1066,
+      "name": "Edilaine da Rocha Oliveira Miguez",
+      "phone": null,
+      "access_key": null,
+      "modality": "7KM"
+    },
+    {
+      "id": 1076,
+      "name": "Michele Costa",
+      "phone": "5524988488093",
+      "access_key": "ef7fa61d558a43c4851587bd5bef3187",
+      "modality": "7KM"
+    },
+    {
+      "id": 1086,
+      "name": "Luis Carlos MIRANDA DO AMARAL",
+      "phone": "5524988138730",
+      "access_key": "bc07ec802af34d1a879b555ce28ab0f3",
+      "modality": "7KM"
+    },
+    {
+      "id": 1091,
+      "name": "Vitor Corrêa da Silva",
+      "phone": "5524992617003",
+      "access_key": "0ff20d6b80db4f94811d955d1ed5b361",
+      "modality": "7KM"
+    },
+    {
+      "id": 1097,
+      "name": "Adriano Otavio Gomes Fiorini",
+      "phone": "5524992162712",
+      "access_key": "49b739def3d140a592352e373bcc145b",
+      "modality": "7KM"
+    },
+    {
+      "id": 1098,
+      "name": "Stephani Pinto de Oliveira stephano",
+      "phone": "5524993330254",
+      "access_key": "c5c138206b2246bb9c237100d735c7e6",
+      "modality": "3KM"
+    },
+    {
+      "id": 1108,
+      "name": "Rhanna Ellen dos Reis da Silva",
+      "phone": "5521974016877",
+      "access_key": "1df4b8d89496498d82520a15525c97f9",
+      "modality": "3KM"
+    },
+    {
+      "id": 1110,
+      "name": "Letícia Ferrari",
+      "phone": "5511988930219",
+      "access_key": "042d00985bb646d79cdc787ddc64a727",
+      "modality": "7KM"
+    }
+  ]
+}
