@@ -6,6 +6,7 @@ import com.mercadosolidario.model.Donation;
 import com.mercadosolidario.model.RunRegistration;
 import com.mercadosolidario.repository.AuditLogRepository;
 import com.mercadosolidario.repository.DonationRepository;
+import com.mercadosolidario.repository.RunArrivalRepository;
 import com.mercadosolidario.repository.RunRegistrationRepository;
 import com.mercadosolidario.repository.SystemSettingRepository;
 import com.mercadosolidario.repository.UserRepository;
@@ -35,6 +36,7 @@ import static org.mockito.Mockito.*;
 class RunServiceTest {
 
     @Mock private RunRegistrationRepository registrationRepository;
+    @Mock private RunArrivalRepository arrivalRepository;
     @Mock private DonationRepository donationRepository;
     @Mock private SystemSettingRepository settingRepository;
     @Mock private AuditLogRepository auditLogRepository;
@@ -52,7 +54,7 @@ class RunServiceTest {
     void setUp() {
         lenient().when(transactionManager.getTransaction(any()))
             .thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
-        service = new RunService(registrationRepository, donationRepository, settingRepository,
+        service = new RunService(registrationRepository, arrivalRepository, donationRepository, settingRepository,
             auditLogRepository, userRepository, emailSender, paymentGateway,
             pixPayloadGenerator, donationService, jdbcTemplate, transactionManager);
     }
@@ -131,7 +133,7 @@ class RunServiceTest {
     void registerRejectsUnder18() {
         RunRegisterRequest request = new RunRegisterRequest(
             "Menor de Idade", "menor@example.com", "22999990000",
-            LocalDate.now().minusYears(10), "3KM", null, "PIX", null);
+            LocalDate.now().minusYears(10), "3KM", null, "PIX", null, null);
 
         assertThatThrownBy(() -> service.register(request))
             .isInstanceOf(IllegalArgumentException.class)
@@ -142,7 +144,7 @@ class RunServiceTest {
     void registerRejectsMissingPhone() {
         RunRegisterRequest request = new RunRegisterRequest(
             "Sem Telefone", "sem@example.com", "  ",
-            LocalDate.now().minusYears(30), "3KM", null, "PIX", null);
+            LocalDate.now().minusYears(30), "3KM", null, "PIX", null, null);
 
         assertThatThrownBy(() -> service.register(request))
             .isInstanceOf(IllegalArgumentException.class)
@@ -153,7 +155,7 @@ class RunServiceTest {
     void registerRejectsMissingShirtSize() {
         RunRegisterRequest request = new RunRegisterRequest(
             "Sem Camisa", "semcamisa@example.com", "22999990001",
-            LocalDate.now().minusYears(30), "3KM", null, "PIX", null);
+            LocalDate.now().minusYears(30), "3KM", null, "PIX", null, null);
 
         assertThatThrownBy(() -> service.register(request))
             .isInstanceOf(IllegalArgumentException.class)
@@ -164,7 +166,7 @@ class RunServiceTest {
     void registerRejectsInvalidShirtSize() {
         RunRegisterRequest request = new RunRegisterRequest(
             "Camisa Errada", "camisaerrada@example.com", "22999990002",
-            LocalDate.now().minusYears(30), "3KM", "XXL", "PIX", null);
+            LocalDate.now().minusYears(30), "3KM", "XXL", "PIX", null, null);
 
         assertThatThrownBy(() -> service.register(request))
             .isInstanceOf(IllegalArgumentException.class)
