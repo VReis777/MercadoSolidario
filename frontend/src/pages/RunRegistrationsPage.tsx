@@ -24,6 +24,8 @@ import {
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
+import VisibilityIcon from '@mui/icons-material/Visibility'
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import runService, { AdminRunRegistration } from '../services/runService'
@@ -106,6 +108,7 @@ function RunRegistrationsPage() {
     return true
   }), [registrations, filterModality, filterStatus, filterText])
 
+  const [showRaised, setShowRaised] = useState(false)
   const totals = useMemo(() => {
     const paid = registrations.filter((r) => r.status === 'PAGA')
     const pending = registrations.filter((r) => r.status === 'PENDENTE')
@@ -551,7 +554,14 @@ function RunRegistrationsPage() {
               <Grid item xs={6} sm={3}>
                 <Card><CardContent>
                   <Typography color="text.secondary">Arrecadado (líquido)</Typography>
-                  <Typography variant="h4" fontWeight={800} color="primary.main">{fmtBRL(totals.raised)}</Typography>
+                  <Stack direction="row" alignItems="center" spacing={0.5}>
+                    <Typography variant="h4" fontWeight={800} color="primary.main">
+                      {showRaised ? fmtBRL(totals.raised) : 'R$ ••••••••'}
+                    </Typography>
+                    <IconButton size="small" onClick={() => setShowRaised((v) => !v)} aria-label="Mostrar valor arrecadado">
+                      {showRaised ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+                    </IconButton>
+                  </Stack>
                 </CardContent></Card>
               </Grid>
             </Grid>
