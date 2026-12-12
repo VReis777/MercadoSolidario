@@ -1,6 +1,9 @@
 package com.mercadosolidario.controller;
 
+import com.mercadosolidario.dto.run.RunDtos.RunArrivalRequest;
+import com.mercadosolidario.dto.run.RunDtos.RunArrivalResponse;
 import com.mercadosolidario.dto.run.RunDtos.RunInfoResponse;
+import com.mercadosolidario.dto.run.RunDtos.RunRaceResult;
 import com.mercadosolidario.dto.run.RunDtos.RunRegisterRequest;
 import com.mercadosolidario.dto.run.RunDtos.RunRegistrationResponse;
 import com.mercadosolidario.dto.run.RunDtos.RunStatusResponse;
@@ -66,6 +69,18 @@ public class PublicRunController {
     @GetMapping("/verify/{code}")
     public RunVerifyResponse verify(@PathVariable String code) {
         return runService.verify(code);
+    }
+
+    // Cronômetro: registra chegada pelo número de peito.
+    @PostMapping("/arrival")
+    public RunArrivalResponse recordArrival(@Valid @RequestBody RunArrivalRequest request) {
+        return runService.recordArrival(request.bibNumber());
+    }
+
+    // Resultados parciais por modalidade (3KM ou 7KM).
+    @GetMapping("/results/{modality}")
+    public RunRaceResult getRaceResults(@PathVariable String modality) {
+        return runService.getRaceResults(modality.toUpperCase());
     }
 
     // Webhook do gateway de pagamento (Mercado Pago envia data.id ou ?id&topic).

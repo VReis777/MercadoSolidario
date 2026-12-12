@@ -5,12 +5,14 @@ import com.mercadosolidario.exception.ConflictException;
 import com.mercadosolidario.exception.ResourceNotFoundException;
 import com.mercadosolidario.model.AuditLog;
 import com.mercadosolidario.model.Donation;
+import com.mercadosolidario.model.RunArrival;
 import com.mercadosolidario.model.RunRegistration;
 import com.mercadosolidario.model.SystemSetting;
 import com.mercadosolidario.model.enums.DonationStatus;
 import com.mercadosolidario.model.enums.DonationType;
 import com.mercadosolidario.repository.AuditLogRepository;
 import com.mercadosolidario.repository.DonationRepository;
+import com.mercadosolidario.repository.RunArrivalRepository;
 import com.mercadosolidario.repository.RunRegistrationRepository;
 import com.mercadosolidario.repository.SystemSettingRepository;
 import com.mercadosolidario.repository.UserRepository;
@@ -63,6 +65,7 @@ public class RunService {
     private static final ThreadLocal<Boolean> SUPPRESS_EMAILS = ThreadLocal.withInitial(() -> false);
 
     private final RunRegistrationRepository registrationRepository;
+    private final RunArrivalRepository arrivalRepository;
     private final DonationRepository donationRepository;
     private final SystemSettingRepository settingRepository;
     private final AuditLogRepository auditLogRepository;
@@ -1577,5 +1580,118 @@ public class RunService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    // ===== CRONOMETRAGEM DA CORRIDA =====
+
+    /** Hora oficial da largada (configurável via system_settings). */
+    private LocalDateTime raceStartTime() {
+        return settingRepository.findByKey("run.race_start_time")
+            .map(s -> {
+                try { return LocalDateTime.parse(s.getValue()); }
+                catch (Exception e) { return LocalDateTime.of(2026, 12, 13, 7, 0); }
+            })
+            .orElse(LocalDateTime.of(2026, 12, 13, 7, 0));
+    }
+
+    /** Registra chegada de um corredor pelo número de peito. */
+    @Transactional
+    public RunArrivalResponse recordArrival(Integer bibNumber) {
+        // Buscar inscrição pelo bib_number (fixo ou calculado)
+        RunRegistration reg = registrationRepository.findAll().stream()
+            .filter(r -> "PAGA".equals(r.getStatus()))
+            .filter(r -> {
+                if (r.getBibNumber() != null) return r.getBibNumber().equals(bibNumber);
+                int pos = registrationRepository.findPaidIdsInBibOrder().indexOf(r.getId());
+                return pos >= 0 && (pos + 1) == bibNumber;
+            })
+            .findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("Número de peito não encontrado ou não está pago."));
+
+        // Verificar se já registrou
+        if (arrivalRepository.existsByBibNumberAndModality(bibNumber, reg.getModality())) {
+            throw new ConflictException("Chegada já registrada para o número " + bibNumber);
+        }
+
+        RunArrival arrival = new RunArrival();
+        arrival.setRegistrationId(reg.getId());
+        arrival.setBibNumber(bibNumber);
+        arrival.setModality(reg.getModality());
+        arrival.setGender(reg.getGender());
+        arrival.setArrivalTime(LocalDateTime.now());
+        arrivalRepository.save(arrival);
+
+        audit("RUN_ARRIVAL", reg.getId(), "bib=" + bibNumber + ",modality=" + reg.getModality());
+
+        return buildArrivalResponse(arrival, reg);
+    }
+
+    /** Retorna resultado parcial de uma modalidade. */
+    @Transactional(readOnly = true)
+    public RunRaceResult getRaceResults(String modality) {
+        List<RunArrival> arrivals = arrivalRepository.findByModalityOrderByArrivalTimeAsc(modality);
+        LocalDateTime startTime = raceStartTime();
+        
+        List<RunArrivalResponse> responses = new ArrayList<>();
+        int pos = 0;
+        int posM = 0, posF = 0;
+        
+        for (RunArrival a : arrivals) {
+            pos++;
+            RunRegistration reg = registrationRepository.findById(a.getRegistrationId()).orElse(null);
+            String gender = a.getGender() != null ? a.getGender() : (reg != null ? reg.getGender() : null);
+            
+            if ("M".equals(gender)) posM++;
+            else if ("F".equals(gender)) posF++;
+            
+            RunArrivalResponse resp = buildArrivalResponse(a, reg);
+            // Sobrescrever posição calculada
+            responses.add(new RunArrivalResponse(
+                resp.id(), resp.bibNumber(), resp.fullName(), resp.modality(), resp.gender(),
+                resp.arrivalTime(), resp.timeElapsed(), pos, 
+                "M".equals(gender) ? posM : ("F".equals(gender) ? posF : null),
+                resp.isPrize7k()
+            ));
+        }
+        
+        return new RunRaceResult(modality, startTime, responses);
+    }
+
+    private RunArrivalResponse buildArrivalResponse(RunArrival arrival, RunRegistration reg) {
+        LocalDateTime start = raceStartTime();
+        long seconds = java.time.Duration.between(start, arrival.getArrivalTime()).getSeconds();
+        String timeElapsed = String.format("%d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60);
+        
+        String fullName = reg != null ? reg.getFullName() : "Corredor " + arrival.getBibNumber();
+        String gender = arrival.getGender() != null ? arrival.getGender() : (reg != null ? reg.getGender() : null);
+        
+        // Verificar se é premiação (7KM, top 5 por gênero)
+        boolean isPrize = false;
+        if ("7KM".equals(arrival.getModality()) && gender != null) {
+            List<RunArrival> all = arrivalRepository.findByModalityOrderByArrivalTimeAsc("7KM");
+            int genderPos = 0;
+            for (RunArrival a : all) {
+                String g = a.getGender();
+                if (g == null && a.getRegistrationId().equals(arrival.getRegistrationId())) g = gender;
+                if (gender.equals(g)) {
+                    genderPos++;
+                    if (a.getId().equals(arrival.getId())) {
+                        isPrize = genderPos <= 5;
+                        break;
+                    }
+                }
+            }
+        }
+        
+        return new RunArrivalResponse(
+            arrival.getId(),
+            arrival.getBibNumber(),
+            fullName,
+            arrival.getModality(),
+            gender,
+            arrival.getArrivalTime(),
+            timeElapsed,
+            null, null, isPrize
+        );
     }
 }

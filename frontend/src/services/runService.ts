@@ -58,6 +58,25 @@ export interface RunVerify {
   qrUri: string
 }
 
+export interface RunArrivalResponse {
+  id: number
+  bibNumber: number
+  fullName: string
+  modality: string
+  gender: string | null
+  arrivalTime: string
+  timeElapsed: string
+  position: number | null
+  positionInGender: number | null
+  isPrize7k: boolean
+}
+
+export interface RunRaceResult {
+  modality: string
+  startTime: string
+  arrivals: RunArrivalResponse[]
+}
+
 export interface AdminRunRegistration {
   id: number
   fullName: string
@@ -107,6 +126,14 @@ const runService = {
   },
   verify: async (code: string): Promise<RunVerify> => {
     const { data } = await publicApi.get<RunVerify>(`/api/public/rum/verify/${code}`)
+    return data
+  },
+  recordArrival: async (bibNumber: number): Promise<RunArrivalResponse> => {
+    const { data } = await publicApi.post<RunArrivalResponse>('/api/public/rum/arrival', { bibNumber })
+    return data
+  },
+  getRaceResults: async (modality: string): Promise<RunRaceResult> => {
+    const { data } = await publicApi.get<RunRaceResult>(`/api/public/rum/results/${modality}`)
     return data
   },
   kitDelivered: async (code: string): Promise<RunVerify> => {

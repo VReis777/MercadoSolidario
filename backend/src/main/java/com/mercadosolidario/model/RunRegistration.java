@@ -96,6 +96,10 @@ public class RunRegistration {
     @Column(name = "kit_delivered_by", length = 160)
     private String kitDeliveredBy;
 
+    // 'M' | 'F' — para premiação por gênero no 7KM
+    @Column(name = "gender", length = 1)
+    private String gender;
+
     // Número de peito fixo (opcional — sobrescreve a numeração dinâmica).
     @Column(name = "bib_number")
     private Integer bibNumber;

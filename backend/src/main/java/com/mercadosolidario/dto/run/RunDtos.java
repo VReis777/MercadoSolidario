@@ -170,4 +170,30 @@ public class RunDtos {
         String status,
         String dateCreated
     ) {}
+
+    /** Registro de chegada na corrida (cronômetro). */
+    public record RunArrivalRequest(
+        @NotNull Integer bibNumber
+    ) {}
+
+    /** Resposta após registrar chegada. */
+    public record RunArrivalResponse(
+        Long id,
+        Integer bibNumber,
+        String fullName,
+        String modality,
+        String gender,
+        LocalDateTime arrivalTime,
+        String timeElapsed,
+        Integer position,
+        Integer positionInGender,
+        Boolean isPrize7k
+    ) {}
+
+    /** Resultado geral da corrida por modalidade. */
+    public record RunRaceResult(
+        String modality,
+        LocalDateTime startTime,
+        List<RunArrivalResponse> arrivals
+    ) {}
 }
