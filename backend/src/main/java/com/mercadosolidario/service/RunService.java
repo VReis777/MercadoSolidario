@@ -98,7 +98,7 @@ public class RunService {
             return new ModalityInfo(modality, label, slots, registered, remaining);
         }).toList();
         return new RunInfoResponse(amount, paymentGateway.isEnabled(), paymentGateway.isEnabled(),
-            registrationsPaused(), modalities);
+            registrationsPaused(), registrationRepository.countPaidPendingKit(), modalities);
     }
 
     private boolean registrationsPaused() {

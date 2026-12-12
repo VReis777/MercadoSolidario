@@ -14,6 +14,7 @@ export interface RunInfo {
   cardEnabled: boolean
   pixAutomatic: boolean
   registrationsPaused?: boolean
+  pendingKits?: number
   modalities: RunModalityInfo[]
 }
 

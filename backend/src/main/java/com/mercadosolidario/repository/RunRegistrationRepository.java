@@ -68,4 +68,7 @@ public interface RunRegistrationRepository extends JpaRepository<RunRegistration
     /** IDs dos pagantes na ordem do número de peito: inscrições antigas primeiro, depois as 1000+. */
     @Query("SELECT r.id FROM RunRegistration r WHERE r.status = 'PAGA' ORDER BY CASE WHEN r.id < 1000 THEN 0 ELSE 1 END, r.id")
     List<Long> findPaidIdsInBibOrder();
+
+    @Query("SELECT COUNT(r) FROM RunRegistration r WHERE r.status = 'PAGA' AND r.kitDeliveredAt IS NULL")
+    long countPaidPendingKit();
 }

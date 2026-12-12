@@ -25,6 +25,7 @@ public class RunDtos {
         boolean cardEnabled,
         boolean pixAutomatic,
         boolean registrationsPaused,
+        long pendingKits,
         List<ModalityInfo> modalities
     ) {}
 

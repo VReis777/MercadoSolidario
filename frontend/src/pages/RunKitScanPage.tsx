@@ -18,7 +18,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner'
 import { Html5Qrcode } from 'html5-qrcode'
 import { useNavigate } from 'react-router-dom'
-import runService, { RunVerify } from '../services/runService'
+import runService, { RunInfo, RunVerify } from '../services/runService'
 import { getApiErrorMessage } from '../utils/apiError'
 import ThemeToggle from '../components/ThemeToggle'
 
@@ -34,6 +34,7 @@ function RunKitScanPage() {
   const [message, setMessage] = useState('')
   const [scanning, setScanning] = useState(false)
   const [cameraError, setCameraError] = useState(false)
+  const [pendingKits, setPendingKits] = useState<number | null>(null)
   const insecureContext = typeof window !== 'undefined' && !window.isSecureContext
   const scannerRef = useRef<Html5Qrcode | null>(null)
 
@@ -72,7 +73,10 @@ function RunKitScanPage() {
     }
   }
 
-  useEffect(() => () => { scannerRef.current?.stop().catch(() => undefined) }, [])
+  useEffect(() => {
+    scannerRef.current?.stop().catch(() => undefined)
+    runService.info().then((i: RunInfo) => setPendingKits(i.pendingKits ?? null)).catch(() => undefined)
+  }, [])
 
   const check = async (raw?: string) => {
     const value = (raw ?? code).trim()
@@ -102,6 +106,7 @@ function RunKitScanPage() {
       const clean = match ? match[1] : code
       const updated = await runService.kitDelivered(clean)
       setVerify(updated)
+      setPendingKits((n) => (n == null ? n : Math.max(0, n - 1)))
       setMessage('Retirada do kit registrada em seu nome.')
     } catch (deliverError) {
       setError(getApiErrorMessage(deliverError, 'Não foi possível registrar a retirada.'))
@@ -135,6 +140,16 @@ function RunKitScanPage() {
         </Toolbar>
       </Box>
       <Container maxWidth="sm" sx={{ mt: 3 }}>
+        {pendingKits != null && (
+          <Alert
+            severity={pendingKits > 0 ? 'warning' : 'success'}
+            sx={{ mb: 2, fontWeight: 700, fontSize: 16 }}
+          >
+            {pendingKits > 0
+              ? `Faltam ${pendingKits} ${pendingKits === 1 ? 'kit' : 'kits'} para entrega`
+              : 'Todos os kits foram entregues! 🎉'}
+          </Alert>
+        )}
         <Card sx={{ mb: 2 }}>
           <CardContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
