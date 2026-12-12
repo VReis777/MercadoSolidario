@@ -1621,16 +1621,24 @@ public class RunService {
     /** Registra chegada de um corredor pelo número de peito. */
     @Transactional
     public RunArrivalResponse recordArrival(Integer bibNumber) {
-        // Buscar inscrição pelo bib_number (fixo ou calculado)
+        // 1. Tentar por bib_number fixo primeiro
         RunRegistration reg = registrationRepository.findAll().stream()
-            .filter(r -> "PAGA".equals(r.getStatus()))
-            .filter(r -> {
-                if (r.getBibNumber() != null) return r.getBibNumber().equals(bibNumber);
-                int pos = registrationRepository.findPaidIdsInBibOrder().indexOf(r.getId());
-                return pos >= 0 && (pos + 1) == bibNumber;
-            })
+            .filter(r -> "PAGA".equals(r.getStatus()) && bibNumber.equals(r.getBibNumber()))
             .findFirst()
-            .orElseThrow(() -> new ResourceNotFoundException("Número de peito não encontrado ou não está pago."));
+            .orElse(null);
+
+        // 2. Se não achou, buscar pela posição calculada (numeração dinâmica)
+        if (reg == null) {
+            List<Long> paidIds = registrationRepository.findPaidIdsInBibOrder();
+            if (bibNumber > 0 && bibNumber <= paidIds.size()) {
+                Long targetId = paidIds.get(bibNumber - 1);
+                reg = registrationRepository.findById(targetId).orElse(null);
+            }
+        }
+
+        if (reg == null || !"PAGA".equals(reg.getStatus())) {
+            throw new ResourceNotFoundException("Número de peito não encontrado ou não está pago.");
+        }
 
         // Verificar se já registrou
         if (arrivalRepository.existsByBibNumberAndModality(bibNumber, reg.getModality())) {
