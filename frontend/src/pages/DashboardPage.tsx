@@ -44,7 +44,6 @@ import {
   Assignment as ServiceRequestsIcon,
   PersonAdd as UserManagementIcon,
   DirectionsRun as DirectionsRunIcon,
-  HourglassEmpty as HourglassIcon,
   Public as PublicIcon,
 } from '@mui/icons-material'
 import { styled } from '@mui/material/styles'
@@ -245,10 +244,17 @@ function DashboardPage() {
       requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
     },
     {
-      id: 'run-timing',
-      title: 'Cronômetro',
-      description: 'Registrar chegadas e classificação da corrida',
-      icon: <HourglassIcon />,
+      id: 'run-timing-7k',
+      title: 'Cronômetro 7 KM',
+      description: 'Chegadas e classificação da corrida 7KM',
+      icon: <DirectionsRunIcon />,
+      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+    },
+    {
+      id: 'run-timing-3k',
+      title: 'Cronômetro 3 KM',
+      description: 'Chegadas e classificação da caminhada 3KM',
+      icon: <DirectionsRunIcon />,
       requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
     },
     {
@@ -307,8 +313,10 @@ function DashboardPage() {
                 navigate('/inscritosrum')
               } else if (module.id === 'run-verify') {
                 navigate('/verificar-rum')
-              } else if (module.id === 'run-timing') {
-                navigate('/cronometro')
+              } else if (module.id === 'run-timing-7k') {
+                navigate('/cronometro/7km')
+              } else if (module.id === 'run-timing-3k') {
+                navigate('/cronometro/3km')
               } else if (module.id === 'users') {
                 navigate('/admin/usuarios')
               }
