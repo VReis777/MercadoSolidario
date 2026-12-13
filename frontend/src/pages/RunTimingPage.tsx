@@ -23,9 +23,7 @@ import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { getApiErrorMessage } from '../utils/apiError'
 import ThemeToggle from '../components/ThemeToggle'
-import axios from 'axios'
-
-const publicApi = axios.create({ baseURL: import.meta.env.VITE_API_URL })
+import runnersData from '../data/raceRunners.json'
 
 interface Runner {
   bibNumber: number
@@ -132,9 +130,17 @@ function RunTimingPage() {
     setError('')
 
     try {
-      // Buscar dados do corredor
-      const { data: runnerData } = await publicApi.get(`/api/public/rum/by-bib/${num}`)
-      const mod = runnerData.modality as Modality
+      // Busca local — funciona offline, sem depender do backend
+      const found = runnersData.runners.find(r => r.bib === num || r.position === num)
+      if (!found) {
+        setError(`Número ${num} não encontrado`)
+        setLoading(false)
+        setBibNumber('')
+        inputRef.current?.focus()
+        return
+      }
+      const mod = found.modality as Modality
+      const displayBib = found.bib
 
       // Na página dedicada, rejeita número da outra prova
       if (focusedModality && mod !== focusedModality) {
@@ -155,7 +161,7 @@ function RunTimingPage() {
       }
 
       // Verificar se já chegou
-      if (races[mod].runners.some(r => r.bibNumber === num)) {
+      if (races[mod].runners.some(r => r.bibNumber === displayBib)) {
         setError(`Nº ${num} já chegou`)
         setLoading(false)
         setBibNumber('')
@@ -167,10 +173,10 @@ function RunTimingPage() {
       const timeElapsed = races[mod].startTime ? formatTime(now - races[mod].startTime!) : '00:00:00'
 
       const runner: Runner = {
-        bibNumber: num,
-        fullName: runnerData.fullName,
+        bibNumber: displayBib,
+        fullName: found.name,
         modality: mod,
-        gender: runnerData.gender || null,
+        gender: found.gender || null,
         arrivalTime: now,
         timeElapsed,
       }
