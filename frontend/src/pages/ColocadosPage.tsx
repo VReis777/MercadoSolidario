@@ -63,8 +63,8 @@ function ColocadosPage() {
         {p.position <= 3 ? MEDALS[p.position - 1] : `${p.position}º`}
       </Typography>
       <Box sx={{ flex: 1 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: 18 }}>{p.name}</Typography>
-        <Typography variant="caption" color="text.secondary">Nº {p.bib}</Typography>
+        <Typography sx={{ fontWeight: 800, fontSize: 18, color: highlight ? '#0a1f44' : 'text.primary' }}>{p.name}</Typography>
+        <Typography variant="caption" color={highlight ? '#0a1f44' : 'text.secondary'} sx={{ opacity: highlight ? 0.8 : 1 }}>Nº {p.bib}</Typography>
       </Box>
       {p.gender && (
         <Chip size="small" label={p.gender === 'M' ? 'MASC' : 'FEM'}
@@ -76,7 +76,7 @@ function ColocadosPage() {
   const Top5Card = ({ title, list, color }: { title: string; list: Placed[]; color: string }) => (
     <Card sx={{ flex: 1, minWidth: 280, borderTop: 4, borderColor: color }}>
       <CardContent>
-        <Typography variant="h6" fontWeight={900} sx={{ mb: 1.5, color }}>
+        <Typography variant="h6" fontWeight={900} sx={{ mb: 1.5, color: 'text.primary' }}>
           {title}
         </Typography>
         {list.slice(0, 5).map(p => (
@@ -100,7 +100,7 @@ function ColocadosPage() {
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 4 }}>
       <Container maxWidth="lg">
         <Box sx={{ textAlign: 'center', mb: 4 }}>
-          <EmojiEventsIcon sx={{ fontSize: 64, color: '#1565c0' }} />
+          <EmojiEventsIcon sx={{ fontSize: 64, color: 'primary.main' }} />
           <Typography variant="h3" fontWeight={900}>
             COLOCADOS
           </Typography>
@@ -117,7 +117,7 @@ function ColocadosPage() {
         {/* 7 KM */}
         <Card sx={{ mb: 4, border: 2, borderColor: '#0d47a1' }}>
           <CardContent>
-            <Typography variant="h5" fontWeight={900} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: '#0d47a1' }}>
+            <Typography variant="h5" fontWeight={900} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: 'text.primary' }}>
               <DirectionsRunIcon /> 7 KM — CORRIDA
             </Typography>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
@@ -138,7 +138,7 @@ function ColocadosPage() {
         {/* 3 KM */}
         <Card sx={{ mb: 4, border: 2, borderColor: '#1565c0' }}>
           <CardContent>
-            <Typography variant="h5" fontWeight={900} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: '#1565c0' }}>
+            <Typography variant="h5" fontWeight={900} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: 'text.primary' }}>
               <DirectionsWalkIcon /> 3 KM — CAMINHADA
             </Typography>
             <Stack spacing={0.5}>
