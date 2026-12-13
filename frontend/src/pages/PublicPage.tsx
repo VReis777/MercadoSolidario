@@ -1,4 +1,5 @@
 import { Button } from '@mui/material'
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import { useNavigate } from 'react-router-dom'
 import PublicLanding from '../components/PublicLanding'
 
@@ -25,6 +26,14 @@ function PublicPage() {
           >
             Preciso de atendimento
           </Button> */}
+          <Button
+            variant="contained"
+            startIcon={<EmojiEventsIcon />}
+            onClick={() => navigate('/colocados')}
+            sx={{ bgcolor: 'warning.main', color: 'warning.contrastText', mr: 1, mb: 1, fontWeight: 700, '&:hover': { bgcolor: 'warning.dark' } }}
+          >
+            Colocados da Corrida
+          </Button>
           <Button
             variant="contained"
             onClick={() => navigate('/entrar')}
