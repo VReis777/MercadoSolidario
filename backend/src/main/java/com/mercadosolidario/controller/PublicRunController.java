@@ -71,6 +71,12 @@ public class PublicRunController {
         return runService.verify(code);
     }
 
+    // Busca corredor pelo número de peito (para cronômetro).
+    @GetMapping("/by-bib/{bibNumber}")
+    public RunVerifyResponse findByBib(@PathVariable Integer bibNumber) {
+        return runService.findByBibNumber(bibNumber);
+    }
+
     // Cronômetro: registra chegada pelo número de peito.
     @PostMapping("/arrival")
     public RunArrivalResponse recordArrival(@Valid @RequestBody RunArrivalRequest request) {

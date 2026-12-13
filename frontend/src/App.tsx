@@ -96,7 +96,8 @@ function AppContent() {
     { legacy: '/settings', path: '/configuracoes', element: <SettingsPage />, roles: ['ROLE_ADMIN'] },
     { legacy: '/run-registrations', path: '/inscritosrum', element: <RunRegistrationsPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'] },
     { legacy: '/run-verify', path: '/verificar-rum', element: <RunKitScanPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
-    { legacy: '/run-timing', path: '/cronometro', element: <RunTimingPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
+    { legacy: '/run-timing', path: '/cronometro/:modality', element: <RunTimingPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
+    { legacy: '/run-timing', path: '/cronometro', element: <Navigate to="/cronometro/7km" replace />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/admin/users', path: '/admin/usuarios', element: <UserManagementPage />, roles: ['ROLE_ADMIN'] },
   ]
 

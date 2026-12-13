@@ -1303,7 +1303,8 @@ public class RunService {
         return new RunVerifyResponse(
             registration.getId(), registration.getFullName(), registration.getModality(),
             registration.getShirtSize(), registration.getStatus(),
-            registration.getKitDeliveredAt(), registration.getKitDeliveredBy(), bib, qr);
+            registration.getKitDeliveredAt(), registration.getKitDeliveredBy(), bib,
+            registration.getGender(), qr);
     }
 
     private String actor() {
@@ -1580,6 +1581,43 @@ public class RunService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** Busca corredor pelo número de peito (fixo ou calculado). */
+    @Transactional(readOnly = true)
+    public RunVerifyResponse findByBibNumber(Integer bibNumber) {
+        // 1. Tentar por bib_number fixo
+        RunRegistration reg = registrationRepository.findAll().stream()
+            .filter(r -> "PAGA".equals(r.getStatus()) && bibNumber.equals(r.getBibNumber()))
+            .findFirst()
+            .orElse(null);
+
+        // 2. Se não achou, buscar pela posição calculada
+        if (reg == null) {
+            List<Long> paidIds = registrationRepository.findPaidIdsInBibOrder();
+            if (bibNumber > 0 && bibNumber <= paidIds.size()) {
+                Long targetId = paidIds.get(bibNumber - 1);
+                reg = registrationRepository.findById(targetId).orElse(null);
+            }
+        }
+
+        if (reg == null || !"PAGA".equals(reg.getStatus())) {
+            throw new ResourceNotFoundException("Número de peito não encontrado ou não está pago.");
+        }
+
+        String qr = pixPayloadGenerator.generateQrCodeDataUri(
+            frontendBaseUrl + "/run/verificar/" + reg.getCheckinCode());
+        Integer bib = reg.getBibNumber();
+        if (bib == null) {
+            int pos = registrationRepository.findPaidIdsInBibOrder().indexOf(reg.getId());
+            if (pos >= 0) bib = pos + 1;
+        }
+
+        return new RunVerifyResponse(
+            reg.getId(), reg.getFullName(), reg.getModality(),
+            reg.getShirtSize(), reg.getStatus(),
+            reg.getKitDeliveredAt(), reg.getKitDeliveredBy(), bib,
+            reg.getGender(), qr);
     }
 
     // ===== CRONOMETRAGEM DA CORRIDA =====

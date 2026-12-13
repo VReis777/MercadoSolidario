@@ -65,6 +65,7 @@ public class RunDtos {
         LocalDateTime kitDeliveredAt,
         String kitDeliveredBy,
         Integer bibNumber,
+        String gender,
         String qrUri
     ) {}
 

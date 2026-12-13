@@ -308,7 +308,7 @@ function DashboardPage() {
               } else if (module.id === 'run-verify') {
                 navigate('/verificar-rum')
               } else if (module.id === 'run-timing') {
-                navigate('/cronometro')
+                navigate('/cronometro/7km')
               } else if (module.id === 'users') {
                 navigate('/admin/usuarios')
               }
