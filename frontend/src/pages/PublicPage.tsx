@@ -30,7 +30,7 @@ function PublicPage() {
             variant="contained"
             startIcon={<EmojiEventsIcon />}
             onClick={() => navigate('/colocados')}
-            sx={{ bgcolor: 'warning.main', color: 'warning.contrastText', mr: 1, mb: 1, fontWeight: 700, '&:hover': { bgcolor: 'warning.dark' } }}
+            sx={{ bgcolor: '#2e7d32', color: 'white', mr: 1, mb: 1, fontWeight: 700, '&:hover': { bgcolor: '#1b5e20' } }}
           >
             Colocados da Corrida
           </Button>
