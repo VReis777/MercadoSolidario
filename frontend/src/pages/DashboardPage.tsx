@@ -44,6 +44,7 @@ import {
   Assignment as ServiceRequestsIcon,
   PersonAdd as UserManagementIcon,
   DirectionsRun as DirectionsRunIcon,
+  EmojiEvents as EmojiEventsIcon,
   Public as PublicIcon,
 } from '@mui/icons-material'
 import { styled } from '@mui/material/styles'
@@ -244,6 +245,13 @@ function DashboardPage() {
       requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
     },
     {
+      id: 'colocados',
+      title: 'Colocados',
+      description: 'Classificação da corrida em tempo real',
+      icon: <EmojiEventsIcon />,
+      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+    },
+    {
       id: 'run-timing-7k',
       title: 'Cronômetro 7 KM',
       description: 'Chegadas e classificação da corrida 7KM',
@@ -313,6 +321,8 @@ function DashboardPage() {
                 navigate('/inscritosrum')
               } else if (module.id === 'run-verify') {
                 navigate('/verificar-rum')
+              } else if (module.id === 'colocados') {
+                navigate('/colocados')
               } else if (module.id === 'run-timing-7k') {
                 navigate('/cronometro/7km')
               } else if (module.id === 'run-timing-3k') {

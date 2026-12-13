@@ -17,6 +17,7 @@ import RunPaymentReturnPage from './pages/RunPaymentReturnPage'
 import RunRegistrationsPage from './pages/RunRegistrationsPage'
 import RunKitScanPage from './pages/RunKitScanPage'
 import RunTimingPage from './pages/RunTimingPage'
+import ColocadosPage from './pages/ColocadosPage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import FamiliesPage from './pages/FamiliesPage'
@@ -111,6 +112,7 @@ function AppContent() {
         <Route path="/conheca" element={<ConhecaPage />} />
         <Route path="/run" element={<RumPage />} />
         <Route path="/percurso7km" element={<Percurso7kmPage />} />
+        <Route path="/colocados" element={<ColocadosPage />} />
         <Route path="/run/verificar/:code" element={<RunVerifyPage />} />
         <Route path="/run/inscricao/:id" element={<RunPaymentReturnPage />} />
         <Route path="/rum/*" element={<RumRedirect />} />
