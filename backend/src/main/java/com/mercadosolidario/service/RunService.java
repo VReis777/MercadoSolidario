@@ -1620,6 +1620,32 @@ public class RunService {
             reg.getGender(), qr);
     }
 
+    /** Lista todos os inscritos de uma modalidade com número de peito. */
+    @Transactional(readOnly = true)
+    public List<java.util.Map<String, Object>> listRunnersByModality(String modality) {
+        List<Long> paidIds = registrationRepository.findPaidIdsInBibOrder();
+        List<java.util.Map<String, Object>> result = new ArrayList<>();
+        int pos = 0;
+        for (RunRegistration r : registrationRepository.findAll()) {
+            if (!"PAGA".equals(r.getStatus()) || !modality.equals(r.getModality())) continue;
+            pos++;
+            Integer bib = r.getBibNumber();
+            if (bib == null) {
+                int idx = paidIds.indexOf(r.getId());
+                if (idx >= 0) bib = idx + 1;
+            }
+            java.util.Map<String, Object> map = new java.util.HashMap<>();
+            map.put("id", r.getId());
+            map.put("fullName", r.getFullName());
+            map.put("modality", r.getModality());
+            map.put("bibNumber", bib);
+            map.put("gender", r.getGender());
+            map.put("status", r.getStatus());
+            result.add(map);
+        }
+        return result;
+    }
+
     // ===== CRONOMETRAGEM DA CORRIDA =====
 
     /** Hora oficial da largada por modalidade (gravada ao clicar "Iniciar Prova"). */

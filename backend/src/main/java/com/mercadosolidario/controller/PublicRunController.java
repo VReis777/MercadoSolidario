@@ -77,6 +77,12 @@ public class PublicRunController {
         return runService.findByBibNumber(bibNumber);
     }
 
+    // Lista todos os inscritos de uma modalidade (para cronômetro).
+    @GetMapping("/runners/{modality}")
+    public java.util.List<java.util.Map<String, Object>> listRunners(@PathVariable String modality) {
+        return runService.listRunnersByModality(modality.toUpperCase());
+    }
+
     // Cronômetro: registra chegada pelo número de peito.
     @PostMapping("/arrival")
     public RunArrivalResponse recordArrival(@Valid @RequestBody RunArrivalRequest request) {

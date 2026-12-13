@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -18,72 +18,57 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import TimerIcon from '@mui/icons-material/Timer'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
+import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
+import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk'
 import { getApiErrorMessage } from '../utils/apiError'
 import ThemeToggle from '../components/ThemeToggle'
 import axios from 'axios'
 
 const publicApi = axios.create({ baseURL: import.meta.env.VITE_API_URL })
 
-interface RunnerData {
-  id: number
-  fullName: string
-  modality: string
-  shirtSize: string | null
-  status: string
-  bibNumber: number | null
-  gender?: string | null
-}
-
-interface Arrival {
+interface Runner {
   bibNumber: number
   fullName: string
   modality: string
   gender: string | null
-  arrivalTime: number // timestamp
+  arrivalTime: number
   timeElapsed: string
 }
 
-const STORAGE_KEY = (mod: string) => `race_timing_${mod}`
-const START_KEY = (mod: string) => `race_start_${mod}`
+interface RaceData {
+  started: boolean
+  startTime: number | null
+  runners: Runner[]
+}
+
+const STORAGE_KEY = 'race_timing_all'
 
 function RunTimingPage() {
-  const { modality } = useParams<{ modality: string }>()
   const navigate = useNavigate()
-  const mod = (modality || '7km').toUpperCase() as '7KM' | '3KM'
-  const is7k = mod === '7KM'
-  
   const [bibNumber, setBibNumber] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [lastArrival, setLastArrival] = useState<Arrival | null>(null)
-  const [arrivals, setArrivals] = useState<Arrival[]>([])
-  const [startTime, setStartTime] = useState<number | null>(null)
-  const [started, setStarted] = useState(false)
+  const [lastArrival, setLastArrival] = useState<Runner | null>(null)
+  const [races, setRaces] = useState<Record<string, RaceData>>({
+    '7KM': { started: false, startTime: null, runners: [] },
+    '3KM': { started: false, startTime: null, runners: [] },
+  })
 
-  // Carregar dados do localStorage
+  // Carregar dados salvos
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY(mod))
+    const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
-      try { setArrivals(JSON.parse(saved)) } catch { /* ignora */ }
+      try {
+        const data = JSON.parse(saved)
+        setRaces(data)
+      } catch { /* ignora */ }
     }
-    const start = localStorage.getItem(START_KEY(mod))
-    if (start) {
-      setStartTime(parseInt(start))
-      setStarted(true)
-    }
-  }, [mod])
+  }, [])
 
-  // Salvar no localStorage quando mudar
+  // Salvar quando mudar
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY(mod), JSON.stringify(arrivals))
-  }, [arrivals, mod])
-
-  const startRace = () => {
-    const now = Date.now()
-    setStartTime(now)
-    setStarted(true)
-    localStorage.setItem(START_KEY(mod), now.toString())
-  }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(races))
+  }, [races])
 
   const formatTime = (ms: number) => {
     const totalSec = Math.floor(ms / 1000)
@@ -93,14 +78,25 @@ function RunTimingPage() {
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
   }
 
+  const startRace = (modality: '7KM' | '3KM') => {
+    const now = Date.now()
+    setRaces(prev => ({
+      ...prev,
+      [modality]: { ...prev[modality], started: true, startTime: now }
+    }))
+  }
+
   const recordArrival = async () => {
     const num = parseInt(bibNumber)
     if (!num || num <= 0) {
       setError('Digite um número de peito válido')
       return
     }
-    if (!started) {
-      setError('Clique em INICIAR PROVA primeiro!')
+    
+    // Verificar se alguma prova está iniciada
+    const activeRace = races['7KM'].started ? '7KM' : races['3KM'].started ? '3KM' : null
+    if (!activeRace) {
+      setError('Inicie uma prova primeiro!')
       return
     }
     
@@ -109,30 +105,44 @@ function RunTimingPage() {
     setLastArrival(null)
     
     try {
-      // Buscar dados reais do corredor pelo número de peito
-      const { data: runner } = await publicApi.get<RunnerData>(`/api/public/rum/by-bib/${num}`)
+      // Buscar dados do corredor
+      const { data: runnerData } = await publicApi.get(`/api/public/rum/by-bib/${num}`)
+      const mod = runnerData.modality as '7KM' | '3KM'
       
-      // Verificar se é da modalidade correta
-      if (runner.modality !== mod) {
-        setError(`Nº ${num} é ${runner.modality}, não ${mod}`)
+      // Verificar se a prova está iniciada
+      if (!races[mod]?.started) {
+        setError(`Prova ${mod} não foi iniciada ainda!`)
+        setLoading(false)
+        return
+      }
+      
+      // Verificar se já chegou
+      if (races[mod].runners.some(r => r.bibNumber === num)) {
+        setError(`Nº ${num} já registrou chegada no ${mod}`)
         setLoading(false)
         return
       }
       
       const now = Date.now()
-      const timeElapsed = startTime ? formatTime(now - startTime) : '00:00:00'
+      const timeElapsed = races[mod].startTime ? formatTime(now - races[mod].startTime!) : '00:00:00'
       
-      const arrival: Arrival = {
+      const runner: Runner = {
         bibNumber: num,
-        fullName: runner.fullName,
+        fullName: runnerData.fullName,
         modality: mod,
-        gender: (runner as any).gender || null,
+        gender: runnerData.gender || null,
         arrivalTime: now,
         timeElapsed,
       }
       
-      setLastArrival(arrival)
-      setArrivals(prev => [...prev, arrival].sort((a, b) => a.arrivalTime - b.arrivalTime))
+      setLastArrival(runner)
+      setRaces(prev => ({
+        ...prev,
+        [mod]: {
+          ...prev[mod],
+          runners: [...prev[mod].runners, runner].sort((a, b) => a.arrivalTime - b.arrivalTime)
+        }
+      }))
       setBibNumber('')
       setTimeout(() => document.getElementById('bib-input')?.focus(), 100)
     } catch (err) {
@@ -146,69 +156,110 @@ function RunTimingPage() {
     if (e.key === 'Enter') recordArrival()
   }
 
-  // Calcular posições
-  const getPosition = (bibNumber: number) => {
-    const sorted = [...arrivals].sort((a, b) => a.arrivalTime - b.arrivalTime)
-    return sorted.findIndex(a => a.bibNumber === bibNumber) + 1
+  const getPosition = (modality: string, bibNumber: number) => {
+    return races[modality]?.runners.findIndex(r => r.bibNumber === bibNumber) + 1 || 0
   }
 
-  const getPositionByGender = (bibNumber: number, gender: string) => {
-    const sorted = arrivals
-      .filter(a => a.gender === gender)
-      .sort((a, b) => a.arrivalTime - b.arrivalTime)
-    return sorted.findIndex(a => a.bibNumber === bibNumber) + 1
+  const getPositionByGender = (modality: string, bibNumber: number, gender: string) => {
+    const runners = races[modality]?.runners.filter(r => r.gender === gender) || []
+    return runners.findIndex(r => r.bibNumber === bibNumber) + 1
   }
 
-  const topOverall = arrivals.slice(0, 10)
-  const topMale = arrivals.filter(a => a.gender === 'M').slice(0, 5)
-  const topFemale = arrivals.filter(a => a.gender === 'F').slice(0, 5)
-
-  const PodiumCard = ({ title, items }: {
+  const RaceColumn = ({ modality, title, icon, color }: {
+    modality: '7KM' | '3KM'
     title: string
-    items: Arrival[]
-  }) => (
-    <Card variant="outlined" sx={{ mb: 2 }}>
-      <CardContent>
-        <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
-          {title}
-        </Typography>
-        {items.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">Nenhum ainda</Typography>
-        ) : (
-          <Stack spacing={0.5}>
-            {items.map((a, i) => (
-              <Box
-                key={a.bibNumber}
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  p: 1,
-                  borderRadius: 1,
-                  bgcolor: i < 3 ? 'warning.light' : 'transparent',
-                  border: i < 3 ? '2px solid' : '1px solid',
-                  borderColor: i < 3 ? 'warning.main' : 'divider',
-                }}
+    icon: React.ReactNode
+    color: string
+  }) => {
+    const race = races[modality]
+    const top5 = race.runners.slice(0, 5)
+    const topMale = race.runners.filter(r => r.gender === 'M').slice(0, 5)
+    const topFemale = race.runners.filter(r => r.gender === 'F').slice(0, 5)
+
+    return (
+      <Card sx={{ flex: 1, minWidth: 300 }}>
+        <CardContent>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Typography variant="h6" fontWeight={800} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {icon} {title}
+            </Typography>
+            {!race.started ? (
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<PlayArrowIcon />}
+                onClick={() => startRace(modality)}
+                sx={{ bgcolor: color, '&:hover': { bgcolor: `${color}dd` }, fontWeight: 700 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography fontWeight={900} sx={{ fontSize: 18, minWidth: 30, color: i < 3 ? 'warning.dark' : 'text.primary' }}>
-                    {i + 1}º
-                  </Typography>
-                  <Box>
-                    <Typography fontWeight={700} fontSize={14}>Nº {a.bibNumber}</Typography>
-                    <Typography variant="caption" color="text.secondary">{a.fullName}</Typography>
-                  </Box>
-                </Box>
-                <Typography fontWeight={700} fontFamily="monospace" fontSize={16}>
-                  {a.timeElapsed}
-                </Typography>
-              </Box>
-            ))}
+                INICIAR
+              </Button>
+            ) : (
+              <Chip 
+                label={`✓ ${race.startTime ? new Date(race.startTime).toLocaleTimeString('pt-BR') : ''}`} 
+                color="success" 
+                size="small" 
+              />
+            )}
           </Stack>
-        )}
-      </CardContent>
-    </Card>
-  )
+
+          {race.started ? (
+            <>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                {race.runners.length} chegadas
+              </Typography>
+              
+              {/* Top 5 geral */}
+              {top5.length > 0 && (
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>GERAL</Typography>
+                  <Stack spacing={0.5}>
+                    {top5.map((r, i) => (
+                      <Box key={r.bibNumber} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, bgcolor: i < 3 ? 'warning.light' : 'transparent', borderRadius: 1 }}>
+                        <Typography fontWeight={700}>{i + 1}º — Nº {r.bibNumber}</Typography>
+                        <Typography fontFamily="monospace" fontWeight={700}>{r.timeElapsed}</Typography>
+                      </Box>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
+
+              {/* Top 5 por gênero */}
+              {modality === '7KM' && (
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>MASC</Typography>
+                    <Stack spacing={0.5}>
+                      {topMale.map((r, i) => (
+                        <Box key={r.bibNumber} sx={{ display: 'flex', justifyContent: 'space-between', p: 0.5, fontSize: 13 }}>
+                          <Typography>{i + 1}º — {r.fullName}</Typography>
+                          <Typography fontFamily="monospace">{r.timeElapsed}</Typography>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>FEM</Typography>
+                    <Stack spacing={0.5}>
+                      {topFemale.map((r, i) => (
+                        <Box key={r.bibNumber} sx={{ display: 'flex', justifyContent: 'space-between', p: 0.5, fontSize: 13 }}>
+                          <Typography>{i + 1}º — {r.fullName}</Typography>
+                          <Typography fontFamily="monospace">{r.timeElapsed}</Typography>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Box>
+                </Stack>
+              )}
+            </>
+          ) : (
+            <Typography color="text.secondary" textAlign="center" sx={{ py: 3 }}>
+              Prova não iniciada
+            </Typography>
+          )}
+        </CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
@@ -218,84 +269,48 @@ function RunTimingPage() {
             <ArrowBackIcon />
           </IconButton>
           <TimerIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            Cronômetro — {is7k ? '7 KM' : '3 KM'}
-          </Typography>
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>Cronômetro — Chegadas</Typography>
           <ThemeToggle />
         </Toolbar>
       </Box>
 
-      <Container maxWidth="md" sx={{ mt: 3 }}>
-        {/* Botão de largada */}
-        {!started ? (
-          <Card sx={{ mb: 3, bgcolor: 'primary.main', color: 'white' }}>
-            <CardContent sx={{ textAlign: 'center', py: 4 }}>
-              <Typography variant="h5" fontWeight={800} gutterBottom>
-                {is7k ? 'PROVA 7 KM' : 'PROVA 3 KM'}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 3, opacity: 0.9 }}>
-                Clique quando der a largada oficial
-              </Typography>
+      <Container maxWidth="xl" sx={{ mt: 3 }}>
+        {/* Input de chegada */}
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <Typography variant="h6" fontWeight={700} gutterBottom>
+              Registrar Chegada
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Digite o número de peito — o sistema identifica automaticamente 3KM ou 7KM
+            </Typography>
+            <Stack direction="row" gap={1}>
+              <TextField
+                id="bib-input"
+                fullWidth
+                size="medium"
+                label="Nº de Peito"
+                value={bibNumber}
+                onChange={(e) => setBibNumber(e.target.value.replace(/\D/g, ''))}
+                onKeyDown={handleKeyPress}
+                placeholder="Ex: 150"
+                autoFocus
+                sx={{ '& input': { fontSize: 28, fontWeight: 700, textAlign: 'center' } }}
+              />
               <Button
                 variant="contained"
+                color="success"
                 size="large"
-                startIcon={<PlayArrowIcon />}
-                onClick={startRace}
-                sx={{
-                  bgcolor: 'success.main',
-                  '&:hover': { bgcolor: 'success.dark' },
-                  fontWeight: 800,
-                  fontSize: 20,
-                  px: 6,
-                  py: 2,
-                }}
+                onClick={recordArrival}
+                disabled={loading || !bibNumber}
+                sx={{ minWidth: 100, fontWeight: 700, fontSize: 18 }}
               >
-                INICIAR PROVA
+                {loading ? '...' : 'OK'}
               </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <Alert severity="success" sx={{ mb: 3, fontWeight: 700 }}>
-            <TimerIcon sx={{ mr: 1, verticalAlign: 'middle' }} />
-            Prova em andamento — largada às {new Date(startTime!).toLocaleTimeString('pt-BR')}
-          </Alert>
-        )}
-
-        {/* Input de chegada */}
-        {started && (
-          <Card sx={{ mb: 3 }}>
-            <CardContent>
-              <Typography variant="h6" fontWeight={700} gutterBottom>
-                Registrar Chegada
-              </Typography>
-              <Stack direction="row" gap={1}>
-                <TextField
-                  id="bib-input"
-                  fullWidth
-                  size="medium"
-                  label="Nº de Peito"
-                  value={bibNumber}
-                  onChange={(e) => setBibNumber(e.target.value.replace(/\D/g, ''))}
-                  onKeyDown={handleKeyPress}
-                  placeholder="Ex: 150"
-                  autoFocus
-                  sx={{ '& input': { fontSize: 28, fontWeight: 700, textAlign: 'center' } }}
-                />
-                <Button
-                  variant="contained"
-                  color="success"
-                  size="large"
-                  onClick={recordArrival}
-                  disabled={loading || !bibNumber}
-                  sx={{ minWidth: 100, fontWeight: 700, fontSize: 18 }}
-                >
-                  {loading ? '...' : 'OK'}
-                </Button>
-              </Stack>
-              {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-            </CardContent>
-          </Card>
-        )}
+            </Stack>
+            {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+          </CardContent>
+        </Card>
 
         {/* Última chegada */}
         {lastArrival && (
@@ -304,10 +319,10 @@ function RunTimingPage() {
               <Stack direction="row" justifyContent="space-between" alignItems="center">
                 <Box>
                   <Typography variant="h5" fontWeight={800} color="success.main">
-                    Nº {lastArrival.bibNumber}
+                    Nº {lastArrival.bibNumber} — {lastArrival.fullName}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {lastArrival.fullName}
+                    {lastArrival.modality} • {lastArrival.gender === 'M' ? 'Masculino' : lastArrival.gender === 'F' ? 'Feminino' : '—'}
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: 'right' }}>
@@ -315,20 +330,20 @@ function RunTimingPage() {
                     {lastArrival.timeElapsed}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Tempo
+                    Tempo • {getPosition(lastArrival.modality, lastArrival.bibNumber)}º lugar
                   </Typography>
                 </Box>
               </Stack>
               <Stack direction="row" gap={1} sx={{ mt: 2 }}>
-                <Chip label={`Posição: ${getPosition(lastArrival.bibNumber)}º`} color="primary" />
+                <Chip label={lastArrival.modality} color="primary" />
                 {lastArrival.gender && (
                   <Chip 
-                    label={`${lastArrival.gender === 'M' ? 'Masc' : 'Fem'}: ${getPositionByGender(lastArrival.bibNumber, lastArrival.gender)}º`} 
+                    label={`${lastArrival.gender === 'M' ? 'Masc' : 'Fem'}: ${getPositionByGender(lastArrival.modality, lastArrival.bibNumber, lastArrival.gender)}º`} 
                     color="secondary" 
                     variant="outlined" 
                   />
                 )}
-                {is7k && lastArrival.gender && getPositionByGender(lastArrival.bibNumber, lastArrival.gender) <= 5 && (
+                {lastArrival.modality === '7KM' && lastArrival.gender && getPositionByGender(lastArrival.modality, lastArrival.bibNumber, lastArrival.gender) <= 5 && (
                   <Chip icon={<EmojiEventsIcon />} label="PREMIADO 🏆" color="warning" />
                 )}
               </Stack>
@@ -336,78 +351,21 @@ function RunTimingPage() {
           </Card>
         )}
 
-        {/* Pódio 7KM */}
-        {is7k && arrivals.length > 0 && (
-          <>
-            <Typography variant="h6" fontWeight={800} sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <EmojiEventsIcon color="warning" />
-              PÓDIO 7 KM
-            </Typography>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 3 }}>
-              <Box sx={{ flex: 1 }}>
-                <PodiumCard title="GERAL" items={topOverall} />
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <PodiumCard title="MASCULINO" items={topMale} />
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <PodiumCard title="FEMININO" items={topFemale} />
-              </Box>
-            </Stack>
-          </>
-        )}
-
-        {/* Classificação completa */}
-        {arrivals.length > 0 && (
-          <Card>
-            <CardContent>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
-                CLASSIFICAÇÃO {mod} ({arrivals.length} chegadas)
-              </Typography>
-              <Stack spacing={0.5} sx={{ maxHeight: 400, overflow: 'auto' }}>
-                {arrivals.map((a, i) => (
-                  <Box
-                    key={`${a.bibNumber}-${a.arrivalTime}`}
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      p: 1,
-                      borderRadius: 1,
-                      bgcolor: i === 0 ? 'warning.light' : i < 3 ? 'action.hover' : 'transparent',
-                      borderBottom: '1px solid',
-                      borderColor: 'divider',
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
-                      <Typography fontWeight={700} sx={{ minWidth: 35, color: i < 3 ? 'warning.dark' : 'text.primary' }}>
-                        {i + 1}º
-                      </Typography>
-                      <Typography fontWeight={600} fontSize={14} sx={{ flex: 1 }}>
-                        Nº {a.bibNumber} — {a.fullName}
-                      </Typography>
-                      <Chip
-                        label={a.gender === 'M' ? 'Masc' : a.gender === 'F' ? 'Fem' : '—'}
-                        size="small"
-                        variant="outlined"
-                        sx={{ minWidth: 55 }}
-                      />
-                    </Box>
-                    <Typography fontWeight={700} fontFamily="monospace" fontSize={14} sx={{ ml: 1 }}>
-                      {a.timeElapsed}
-                    </Typography>
-                  </Box>
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
-        )}
-
-        {started && arrivals.length === 0 && (
-          <Alert severity="info" sx={{ mt: 3 }}>
-            Nenhuma chegada registrada ainda. Digite o número de peito acima.
-          </Alert>
-        )}
+        {/* Duas provas lado a lado */}
+        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={3}>
+          <RaceColumn
+            modality="7KM"
+            title="7 KM — CORRIDA"
+            icon={<DirectionsRunIcon />}
+            color="#4caf50"
+          />
+          <RaceColumn
+            modality="3KM"
+            title="3 KM — CAMINHADA"
+            icon={<DirectionsWalkIcon />}
+            color="#2196f3"
+          />
+        </Stack>
       </Container>
     </Box>
   )
