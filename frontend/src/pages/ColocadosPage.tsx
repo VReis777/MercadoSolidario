@@ -56,7 +56,7 @@ function ColocadosPage() {
       sx={{
         display: 'flex', alignItems: 'center', gap: 1.5,
         py: 1.2, px: 2, borderRadius: 2, mb: 0.5,
-        bgcolor: highlight ? 'warning.light' : 'action.hover',
+        bgcolor: highlight ? '#e3f2fd' : 'action.hover',
       }}
     >
       <Typography sx={{ fontSize: 26, width: 44, textAlign: 'center', fontWeight: 900 }}>
@@ -68,7 +68,7 @@ function ColocadosPage() {
       </Box>
       {p.gender && (
         <Chip size="small" label={p.gender === 'M' ? 'MASC' : 'FEM'}
-          color={p.gender === 'M' ? 'primary' : 'secondary'} variant="outlined" />
+          color="info" variant="outlined" />
       )}
     </Box>
   )
@@ -100,7 +100,7 @@ function ColocadosPage() {
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 4 }}>
       <Container maxWidth="lg">
         <Box sx={{ textAlign: 'center', mb: 4 }}>
-          <EmojiEventsIcon sx={{ fontSize: 64, color: 'warning.main' }} />
+          <EmojiEventsIcon sx={{ fontSize: 64, color: '#1565c0' }} />
           <Typography variant="h3" fontWeight={900}>
             COLOCADOS
           </Typography>
@@ -115,17 +115,17 @@ function ColocadosPage() {
         </Box>
 
         {/* 7 KM */}
-        <Card sx={{ mb: 4, border: 2, borderColor: '#2e7d32' }}>
+        <Card sx={{ mb: 4, border: 2, borderColor: '#0d47a1' }}>
           <CardContent>
-            <Typography variant="h5" fontWeight={900} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: '#2e7d32' }}>
+            <Typography variant="h5" fontWeight={900} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: '#0d47a1' }}>
               <DirectionsRunIcon /> 7 KM — CORRIDA
             </Typography>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
-              <Top5Card title="🏆 GERAL" list={geral7} color="#2e7d32" />
+              <Top5Card title="🏆 GERAL" list={geral7} color="#0d47a1" />
             </Stack>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
               <Top5Card title="MASCULINO — Premiados" list={masc7.map((p, i) => ({ ...p, position: i + 1 }))} color="#1565c0" />
-              <Top5Card title="FEMININO — Premiadas" list={fem7.map((p, i) => ({ ...p, position: i + 1 }))} color="#ad1457" />
+              <Top5Card title="FEMININO — Premiadas" list={fem7.map((p, i) => ({ ...p, position: i + 1 }))} color="#42a5f5" />
             </Stack>
             {geral7.length > 5 && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
