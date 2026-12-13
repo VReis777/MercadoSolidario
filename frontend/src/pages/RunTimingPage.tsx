@@ -55,6 +55,9 @@ function RunTimingPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [lastArrival, setLastArrival] = useState<Runner | null>(null)
+  const [bulkText, setBulkText] = useState('')
+  const [showBulk, setShowBulk] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const [races, setRaces] = useState<Record<string, RaceData>>({
     '7KM': { started: false, startTime: null, runners: [] },
     '3KM': { started: false, startTime: null, runners: [] },
@@ -207,6 +210,61 @@ function RunTimingPage() {
     }
   }
 
+  // Importa lista de números de uma vez (colar números separados por espaço/vírgula)
+  const importBulk = () => {
+    const nums = bulkText.split(/[^0-9]+/).map(Number).filter(n => n > 0)
+    if (nums.length === 0) {
+      setError('Nenhum número válido')
+      return
+    }
+    setError('')
+    let added = 0
+    let skipped = 0
+    setRaces(prev => {
+      const next: Record<string, RaceData> = {
+        '7KM': { ...prev['7KM'], runners: [...prev['7KM'].runners] },
+        '3KM': { ...prev['3KM'], runners: [...prev['3KM'].runners] },
+      }
+      let baseTime = Date.now()
+      for (const num of nums) {
+        const found = runnersData.runners.find(r => r.bib === num || r.position === num)
+        if (!found) { skipped++; continue }
+        const mod = found.modality as Modality
+        const displayBib = found.bib
+        const race = next[mod]
+        // auto-inicia a prova se necessário
+        if (!race.started) {
+          race.started = true
+          race.startTime = baseTime
+        }
+        if (race.runners.some(r => r.bibNumber === displayBib)) { skipped++; continue }
+        const arrivalTime = baseTime + added * 1000
+        race.runners.push({
+          bibNumber: displayBib,
+          fullName: found.name,
+          modality: mod,
+          gender: found.gender || null,
+          arrivalTime,
+          timeElapsed: race.startTime ? formatTime(arrivalTime - race.startTime) : '00:00:00',
+        })
+        added++
+      }
+      next['7KM'].runners.sort((a, b) => a.arrivalTime - b.arrivalTime)
+      next['3KM'].runners.sort((a, b) => a.arrivalTime - b.arrivalTime)
+      return next
+    })
+    setLastArrival(null)
+    setBulkText('')
+    setShowBulk(false)
+    if (added > 0) {
+      setError(``)
+    }
+    if (skipped > 0) {
+      setError(`${skipped} número(s) ignorado(s) (inválido ou já registrado)`)
+    }
+    inputRef.current?.focus()
+  }
+
   const getPosition = (modality: string, bibNumber: number) => {
     return races[modality]?.runners.findIndex(r => r.bibNumber === bibNumber) + 1 || 0
   }
@@ -268,6 +326,36 @@ function RunTimingPage() {
           <Alert severity="error" sx={{ mt: 2, maxWidth: 500, mx: 'auto' }}>
             {error}
           </Alert>
+        )}
+        <Button
+          size="small"
+          variant="text"
+          onClick={() => setShowBulk(v => !v)}
+          sx={{ mt: 1 }}
+        >
+          {showBulk ? 'Ocultar importação' : 'Importar lista de números'}
+        </Button>
+        {showBulk && (
+          <Box sx={{ mt: 1, maxWidth: 500, mx: 'auto' }}>
+            <TextField
+              fullWidth
+              multiline
+              minRows={2}
+              size="small"
+              placeholder="Cole os números separados por espaço ou vírgula: 52 42 132 108 ..."
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+            />
+            <Button
+              variant="contained"
+              color="primary"
+              sx={{ mt: 1 }}
+              onClick={importBulk}
+              disabled={!bulkText.trim()}
+            >
+              REGISTRAR TODOS
+            </Button>
+          </Box>
         )}
       </CardContent>
     </Card>
@@ -348,7 +436,7 @@ function RunTimingPage() {
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>GERAL</Typography>
                   <Stack spacing={0.5}>
-                    {top5.map((r, i) => (
+                    {(showAll ? race.runners : top5).map((r, i) => (
                       <Box key={r.bibNumber} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, bgcolor: i < 3 ? 'warning.light' : 'transparent', borderRadius: 1 }}>
                         <Typography fontWeight={700}>{i + 1}º — Nº {r.bibNumber} {r.fullName}</Typography>
                         <Typography fontFamily="monospace" fontWeight={700}>{r.timeElapsed}</Typography>
@@ -384,6 +472,16 @@ function RunTimingPage() {
                     </Stack>
                   </Box>
                 </Stack>
+              )}
+              {race.runners.length > 5 && (
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={() => setShowAll(v => !v)}
+                  sx={{ mt: 1 }}
+                >
+                  {showAll ? 'Ver menos' : `Ver todos (${race.runners.length})`}
+                </Button>
               )}
             </>
           ) : (
