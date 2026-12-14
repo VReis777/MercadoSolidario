@@ -18,6 +18,7 @@ import RunRegistrationsPage from './pages/RunRegistrationsPage'
 import RunKitScanPage from './pages/RunKitScanPage'
 import RunTimingPage from './pages/RunTimingPage'
 import ColocadosPage from './pages/ColocadosPage'
+import BeneficiaryRegistrationPage from './pages/BeneficiaryRegistrationPage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import FamiliesPage from './pages/FamiliesPage'
@@ -118,13 +119,7 @@ function AppContent() {
         <Route path="/rum/*" element={<RumRedirect />} />
         <Route path="/donate" element={<Navigate to="/doacao" replace />} />
         <Route path="/doacao" element={<PublicDonationPage />} />
-        {/* Reabre em dezembro: fluxos públicos de pedido de atendimento e cadastro
-        <Route path="/request-help" element={<Navigate to="/solicitar-atendimento" replace />} />
-        <Route path="/solicitar-atendimento" element={<RequestHelpPage />} />
-        <Route path="/cadastro-beneficiado" element={<BeneficiaryRegistrationPage />} /> */}
-        <Route path="/request-help" element={<Navigate to="/" replace />} />
-        <Route path="/solicitar-atendimento" element={<Navigate to="/" replace />} />
-        <Route path="/cadastro-beneficiado" element={<Navigate to="/" replace />} />
+        <Route path="/cadastro-beneficiado" element={<BeneficiaryRegistrationPage />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />
         <Route path="/conecta" element={<WhatsAppConnectPage />} />
         <Route path="/set-password" element={<LegacyRedirect to="/definir-senha" />} />
