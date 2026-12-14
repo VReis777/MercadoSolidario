@@ -34,6 +34,7 @@ public class FamilyResponse {
     private FamilyOrigin origin;
     private String referrerName;
     private String observations;
+    private Boolean hasChildren;
     private String childrenAges;
     private Boolean hasElderly;
     private String elderlyAges;

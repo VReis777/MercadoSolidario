@@ -9,6 +9,8 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
+  Radio,
+  RadioGroup,
   Grid,
   InputLabel,
   MenuItem,
@@ -50,10 +52,11 @@ function BeneficiaryRegistrationPage() {
   const [requestReason, setRequestReason] = useState('')
   const [observations, setObservations] = useState('')
   const [referrerName, setReferrerName] = useState('')
+  const [hasChildren, setHasChildren] = useState(false)
   const [childrenAges, setChildrenAges] = useState('')
   const [hasElderly, setHasElderly] = useState(false)
   const [elderlyAges, setElderlyAges] = useState('')
-  const [receivesBenefit, setReceivesBenefit] = useState(false)
+  const [receivesBenefit, setReceivesBenefit] = useState<boolean | null>(null)
   const [benefitDetails, setBenefitDetails] = useState('')
   const [documentsConsent, setDocumentsConsent] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -80,11 +83,12 @@ function BeneficiaryRegistrationPage() {
         origin: referrerName.trim() ? 'INDICACAO' : 'CADASTRO_PROPRIO',
         referrerName: referrerName.trim() || undefined,
         observations: observations.trim() || undefined,
-        childrenAges: childrenAges.trim() || undefined,
+        hasChildren,
+        childrenAges: hasChildren ? childrenAges.trim() : undefined,
         hasElderly,
         elderlyAges: hasElderly ? elderlyAges.trim() : undefined,
-        receivesBenefit,
-        benefitDetails: receivesBenefit ? benefitDetails.trim() : undefined,
+        receivesBenefit: receivesBenefit === true,
+        benefitDetails: receivesBenefit === true ? benefitDetails.trim() : undefined,
         documentsConsent,
       })
       setDone(true)
@@ -198,9 +202,14 @@ function BeneficiaryRegistrationPage() {
                 </FormControl>
               </Grid>
               <Grid item xs={12} sm={4}>
-                <TextField fullWidth label="Idade das crianças (se houver)" value={childrenAges}
-                  onChange={(e) => setChildrenAges(e.target.value)} inputProps={{ maxLength: 255 }}
-                  placeholder="Ex.: 4, 7, 12" helperText="Idades separadas por vírgula" />
+                <FormControlLabel
+                  control={<Switch checked={hasChildren} onChange={(e) => setHasChildren(e.target.checked)} />}
+                  label="Tem criança na família?" sx={{ mt: 1 }} />
+                {hasChildren && (
+                  <TextField required fullWidth label="Idade das crianças" value={childrenAges}
+                    onChange={(e) => setChildrenAges(e.target.value)} inputProps={{ maxLength: 255 }}
+                    placeholder="Ex.: 4, 7, 12" helperText="Idades separadas por vírgula" sx={{ mt: 1 }} />
+                )}
               </Grid>
               <Grid item xs={12} sm={4}>
                 <FormControlLabel
@@ -213,10 +222,15 @@ function BeneficiaryRegistrationPage() {
                 )}
               </Grid>
               <Grid item xs={12} sm={4}>
-                <FormControlLabel
-                  control={<Switch checked={receivesBenefit} onChange={(e) => setReceivesBenefit(e.target.checked)} />}
-                  label="Recebe algum benefício?" sx={{ mt: 1 }} />
-                {receivesBenefit && (
+                <Typography variant="body2" sx={{ mt: 1, mb: 0.5 }}>
+                  Recebe algum benefício? <span style={{ color: '#d32f2f' }}>*</span>
+                </Typography>
+                <RadioGroup row value={receivesBenefit === null ? '' : String(receivesBenefit)}
+                  onChange={(e) => setReceivesBenefit(e.target.value === 'true')}>
+                  <FormControlLabel value="true" control={<Radio size="small" />} label="Sim" />
+                  <FormControlLabel value="false" control={<Radio size="small" />} label="Não" />
+                </RadioGroup>
+                {receivesBenefit === true && (
                   <TextField required fullWidth label="Qual benefício?" value={benefitDetails}
                     onChange={(e) => setBenefitDetails(e.target.value)} inputProps={{ maxLength: 255 }}
                     placeholder="Ex.: Bolsa Família, BPC" sx={{ mt: 1 }} />
@@ -248,7 +262,7 @@ function BeneficiaryRegistrationPage() {
               </Grid>
               <Grid item xs={12}>
                 <Button type="submit" variant="contained" size="large" fullWidth
-                  disabled={saving || !documentsConsent}>
+                  disabled={saving || !documentsConsent || receivesBenefit === null}>
                   {saving ? 'Enviando...' : 'Enviar cadastro'}
                 </Button>
               </Grid>

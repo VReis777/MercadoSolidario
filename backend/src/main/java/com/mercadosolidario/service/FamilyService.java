@@ -61,7 +61,8 @@ public class FamilyService {
         family.setOrigin(request.getOrigin());
         family.setReferrerName(request.getReferrerName());
         family.setObservations(request.getObservations());
-        family.setChildrenAges(request.getChildrenAges());
+        family.setHasChildren(Boolean.TRUE.equals(request.getHasChildren()));
+        family.setChildrenAges(Boolean.TRUE.equals(request.getHasChildren()) ? request.getChildrenAges() : null);
         family.setHasElderly(Boolean.TRUE.equals(request.getHasElderly()));
         family.setElderlyAges(Boolean.TRUE.equals(request.getHasElderly()) ? request.getElderlyAges() : null);
         family.setReceivesBenefit(Boolean.TRUE.equals(request.getReceivesBenefit()));
@@ -243,6 +244,7 @@ public class FamilyService {
             .origin(family.getOrigin())
             .referrerName(family.getReferrerName())
             .observations(family.getObservations())
+            .hasChildren(family.getHasChildren())
             .childrenAges(family.getChildrenAges())
             .hasElderly(family.getHasElderly())
             .elderlyAges(family.getElderlyAges())

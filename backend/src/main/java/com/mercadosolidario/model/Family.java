@@ -72,6 +72,9 @@ public class Family {
     @Column(name = "observations", columnDefinition = "TEXT")
     private String observations;
 
+    @Column(name = "has_children")
+    private Boolean hasChildren = false;
+
     @Column(name = "children_ages", length = 255)
     private String childrenAges;
 

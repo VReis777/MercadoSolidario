@@ -61,6 +61,8 @@ public class FamilyCreateRequest {
 
     private String observations;
 
+    private Boolean hasChildren;
+
     @Size(max = 255, message = "Idades das crianças deve ter no máximo 255 caracteres")
     private String childrenAges;
 
