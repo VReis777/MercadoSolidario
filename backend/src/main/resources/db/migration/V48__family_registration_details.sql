@@ -1,0 +1,7 @@
+-- Dados complementares do cadastro publico de familias
+ALTER TABLE families ADD COLUMN IF NOT EXISTS children_ages VARCHAR(255);
+ALTER TABLE families ADD COLUMN IF NOT EXISTS has_elderly BOOLEAN DEFAULT FALSE;
+ALTER TABLE families ADD COLUMN IF NOT EXISTS elderly_ages VARCHAR(255);
+ALTER TABLE families ADD COLUMN IF NOT EXISTS receives_benefit BOOLEAN DEFAULT FALSE;
+ALTER TABLE families ADD COLUMN IF NOT EXISTS benefit_details VARCHAR(255);
+ALTER TABLE families ADD COLUMN IF NOT EXISTS documents_consent BOOLEAN DEFAULT FALSE;

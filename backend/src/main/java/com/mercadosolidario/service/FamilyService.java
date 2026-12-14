@@ -61,6 +61,12 @@ public class FamilyService {
         family.setOrigin(request.getOrigin());
         family.setReferrerName(request.getReferrerName());
         family.setObservations(request.getObservations());
+        family.setChildrenAges(request.getChildrenAges());
+        family.setHasElderly(Boolean.TRUE.equals(request.getHasElderly()));
+        family.setElderlyAges(Boolean.TRUE.equals(request.getHasElderly()) ? request.getElderlyAges() : null);
+        family.setReceivesBenefit(Boolean.TRUE.equals(request.getReceivesBenefit()));
+        family.setBenefitDetails(Boolean.TRUE.equals(request.getReceivesBenefit()) ? request.getBenefitDetails() : null);
+        family.setDocumentsConsent(Boolean.TRUE.equals(request.getDocumentsConsent()));
         family.setStatus(FamilyStatus.CADASTRADA);
 
         // Calculate dependents
@@ -237,6 +243,12 @@ public class FamilyService {
             .origin(family.getOrigin())
             .referrerName(family.getReferrerName())
             .observations(family.getObservations())
+            .childrenAges(family.getChildrenAges())
+            .hasElderly(family.getHasElderly())
+            .elderlyAges(family.getElderlyAges())
+            .receivesBenefit(family.getReceivesBenefit())
+            .benefitDetails(family.getBenefitDetails())
+            .documentsConsent(family.getDocumentsConsent())
             .previousBeneficiary(family.getPreviousBeneficiary())
             .previousBeneficiaryYears(family.getPreviousBeneficiaryYears())
             .previousBeneficiaryNotes(family.getPreviousBeneficiaryNotes())

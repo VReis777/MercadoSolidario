@@ -72,6 +72,24 @@ public class Family {
     @Column(name = "observations", columnDefinition = "TEXT")
     private String observations;
 
+    @Column(name = "children_ages", length = 255)
+    private String childrenAges;
+
+    @Column(name = "has_elderly")
+    private Boolean hasElderly = false;
+
+    @Column(name = "elderly_ages", length = 255)
+    private String elderlyAges;
+
+    @Column(name = "receives_benefit")
+    private Boolean receivesBenefit = false;
+
+    @Column(name = "benefit_details", length = 255)
+    private String benefitDetails;
+
+    @Column(name = "documents_consent")
+    private Boolean documentsConsent = false;
+
     @Column(name = "previous_beneficiary")
     private Boolean previousBeneficiary = false;
 

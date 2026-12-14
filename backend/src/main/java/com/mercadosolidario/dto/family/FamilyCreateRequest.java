@@ -61,5 +61,20 @@ public class FamilyCreateRequest {
 
     private String observations;
 
+    @Size(max = 255, message = "Idades das crianças deve ter no máximo 255 caracteres")
+    private String childrenAges;
+
+    private Boolean hasElderly;
+
+    @Size(max = 255, message = "Idades dos idosos deve ter no máximo 255 caracteres")
+    private String elderlyAges;
+
+    private Boolean receivesBenefit;
+
+    @Size(max = 255, message = "Detalhes do benefício deve ter no máximo 255 caracteres")
+    private String benefitDetails;
+
+    private Boolean documentsConsent;
+
     private List<FamilyMemberRequest> members;
 }

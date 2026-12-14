@@ -6,6 +6,7 @@ import {
   Card,
   CardContent,
   Container,
+  Checkbox,
   FormControl,
   FormControlLabel,
   Grid,
@@ -49,6 +50,12 @@ function BeneficiaryRegistrationPage() {
   const [requestReason, setRequestReason] = useState('')
   const [observations, setObservations] = useState('')
   const [referrerName, setReferrerName] = useState('')
+  const [childrenAges, setChildrenAges] = useState('')
+  const [hasElderly, setHasElderly] = useState(false)
+  const [elderlyAges, setElderlyAges] = useState('')
+  const [receivesBenefit, setReceivesBenefit] = useState(false)
+  const [benefitDetails, setBenefitDetails] = useState('')
+  const [documentsConsent, setDocumentsConsent] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -73,6 +80,12 @@ function BeneficiaryRegistrationPage() {
         origin: referrerName.trim() ? 'INDICACAO' : 'CADASTRO_PROPRIO',
         referrerName: referrerName.trim() || undefined,
         observations: observations.trim() || undefined,
+        childrenAges: childrenAges.trim() || undefined,
+        hasElderly,
+        elderlyAges: hasElderly ? elderlyAges.trim() : undefined,
+        receivesBenefit,
+        benefitDetails: receivesBenefit ? benefitDetails.trim() : undefined,
+        documentsConsent,
       })
       setDone(true)
     } catch (requestError) {
@@ -184,6 +197,31 @@ function BeneficiaryRegistrationPage() {
                   </Select>
                 </FormControl>
               </Grid>
+              <Grid item xs={12} sm={4}>
+                <TextField fullWidth label="Idade das crianças (se houver)" value={childrenAges}
+                  onChange={(e) => setChildrenAges(e.target.value)} inputProps={{ maxLength: 255 }}
+                  placeholder="Ex.: 4, 7, 12" helperText="Idades separadas por vírgula" />
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <FormControlLabel
+                  control={<Switch checked={hasElderly} onChange={(e) => setHasElderly(e.target.checked)} />}
+                  label="Tem idoso na família?" sx={{ mt: 1 }} />
+                {hasElderly && (
+                  <TextField required fullWidth label="Idade dos idosos" value={elderlyAges}
+                    onChange={(e) => setElderlyAges(e.target.value)} inputProps={{ maxLength: 255 }}
+                    placeholder="Ex.: 68, 72" helperText="Idades separadas por vírgula" sx={{ mt: 1 }} />
+                )}
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <FormControlLabel
+                  control={<Switch checked={receivesBenefit} onChange={(e) => setReceivesBenefit(e.target.checked)} />}
+                  label="Recebe algum benefício?" sx={{ mt: 1 }} />
+                {receivesBenefit && (
+                  <TextField required fullWidth label="Qual benefício?" value={benefitDetails}
+                    onChange={(e) => setBenefitDetails(e.target.value)} inputProps={{ maxLength: 255 }}
+                    placeholder="Ex.: Bolsa Família, BPC" sx={{ mt: 1 }} />
+                )}
+              </Grid>
               <Grid item xs={12} sm={6}>
                 <TextField fullWidth label="Indicado por grupo/apoio (se houver)" value={referrerName}
                   onChange={(e) => setReferrerName(e.target.value)} inputProps={{ maxLength: 255 }}
@@ -194,7 +232,23 @@ function BeneficiaryRegistrationPage() {
                   onChange={(e) => setObservations(e.target.value)} inputProps={{ maxLength: 2000 }} />
               </Grid>
               <Grid item xs={12}>
-                <Button type="submit" variant="contained" size="large" fullWidth disabled={saving}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  Poderão ser solicitados documentos para verificação dos dados informados.
+                </Typography>
+                <FormControlLabel
+                  required
+                  control={
+                    <Checkbox
+                      checked={documentsConsent}
+                      onChange={(e) => setDocumentsConsent(e.target.checked)}
+                    />
+                  }
+                  label="Estou ciente e autorizo a verificação dos meus dados"
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <Button type="submit" variant="contained" size="large" fullWidth
+                  disabled={saving || !documentsConsent}>
                   {saving ? 'Enviando...' : 'Enviar cadastro'}
                 </Button>
               </Grid>
