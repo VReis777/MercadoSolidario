@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import PublicLanding from '../components/PublicLanding'
 
 const imgBtnSx = {
-  width: { xs: 190, sm: 230 },
+  width: { xs: 215, sm: 270 },
   height: 'auto',
   cursor: 'pointer',
   borderRadius: 2,
