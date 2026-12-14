@@ -185,7 +185,7 @@ function BeneficiaryRegistrationPage() {
                   control={<Switch checked={hasDisabled} onChange={(e) => setHasDisabled(e.target.checked)} />}
                   label="Pessoa com deficiência na família?" sx={{ mt: 1 }} />
                 {hasDisabled && (
-                  <TextField required fullWidth type="number" label="Quantas?" value={disabledCount}
+                  <TextField required fullWidth type="number" label="Quantas? (inclui neurodivergência)" value={disabledCount}
                     onChange={(e) => setDisabledCount(e.target.value)}
                     inputProps={{ min: 1, step: 1 }} sx={{ mt: 1 }} />
                 )}
