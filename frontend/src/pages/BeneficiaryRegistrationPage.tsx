@@ -183,7 +183,7 @@ function BeneficiaryRegistrationPage() {
               <Grid item xs={12} sm={4}>
                 <FormControlLabel
                   control={<Switch checked={hasDisabled} onChange={(e) => setHasDisabled(e.target.checked)} />}
-                  label="Pessoa com deficiência na família?" sx={{ mt: 1 }} />
+                  label="Pessoa com Deficiência/Neurodivergência na família?" sx={{ mt: 1 }} />
                 {hasDisabled && (
                   <TextField required fullWidth type="number" label="Quantas? (inclui neurodivergência)" value={disabledCount}
                     onChange={(e) => setDisabledCount(e.target.value)}
