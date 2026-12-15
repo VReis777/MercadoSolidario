@@ -58,4 +58,11 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
 
     @Query("SELECT f.responsibleName, f.cpf FROM Family f")
     List<Object[]> findAllNamesAndCpfs();
+
+    Page<Family> findByRegistrationChannelAndReferrerNameContainingIgnoreCase(
+        String registrationChannel, String referrerName, Pageable pageable);
+
+    @Query("SELECT DISTINCT f.referrerName FROM Family f "
+        + "WHERE f.registrationChannel = 'PROJETO' AND f.referrerName IS NOT NULL ORDER BY f.referrerName")
+    List<String> findDistinctProjectNames();
 }

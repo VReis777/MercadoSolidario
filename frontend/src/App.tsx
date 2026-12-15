@@ -122,7 +122,6 @@ function AppContent() {
         <Route path="/doacao" element={<PublicDonationPage />} />
         <Route path="/cadastro-beneficiado" element={<BeneficiaryRegistrationPage />} />
         <Route path="/cadastro-beneficiado/projeto" element={<ProjectRegistrationPage />} />
-        <Route path="/cadastro-beneficiado/projeto/:project" element={<ProjectRegistrationPage />} />
         <Route path="/cadastro-beneficiado/:channel" element={<BeneficiaryRegistrationPage />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />
         <Route path="/conecta" element={<WhatsAppConnectPage />} />

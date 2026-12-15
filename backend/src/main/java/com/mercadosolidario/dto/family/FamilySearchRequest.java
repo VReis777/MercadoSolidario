@@ -25,4 +25,5 @@ public class FamilySearchRequest {
     private RequestReason requestReason;
     private FamilyStatus status;
     private Boolean previousBeneficiary;
+    private String projectName;
 }

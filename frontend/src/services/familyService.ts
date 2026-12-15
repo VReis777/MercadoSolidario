@@ -118,6 +118,11 @@ const familyService = {
     return response.data
   },
 
+  getReferralProjects: async (): Promise<string[]> => {
+    const response = await api.get<string[]>('/families/referral-projects')
+    return response.data
+  },
+
   update: async (id: number, data: FamilyUpdateRequest): Promise<Family> => {
     const response = await api.put<Family>(`/families/${id}`, data)
     return response.data

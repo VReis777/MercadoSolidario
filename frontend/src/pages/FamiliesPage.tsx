@@ -73,6 +73,8 @@ function FamiliesPage() {
   const [filterSingleParent, setFilterSingleParent] = useState('')
   const [filterReason, setFilterReason] = useState('')
   const [filterOrigin, setFilterOrigin] = useState('')
+  const [filterProject, setFilterProject] = useState('')
+  const [projectNames, setProjectNames] = useState<string[]>([])
 
   const SINGLE_PARENT_WORDS = ['', 'nao tem', 'não tem', 'nao', 'não', 'nenhum', 'solteiro', 'solteira', 'viuvo', 'viúvo', 'viuva', 'viúva']
   const isSingleParent = (spouse?: string) =>
@@ -80,7 +82,7 @@ function FamiliesPage() {
 
   const advancedFilters = [
     filterMaxIncome, filterMinIncome, filterMinPeople,
-    filterDisabled, filterRent, filterSingleParent, filterReason, filterOrigin,
+    filterDisabled, filterRent, filterSingleParent, filterReason, filterOrigin, filterProject,
   ]
   const activeFilterCount = advancedFilters.filter(Boolean).length
   const hasAdvancedFilter = activeFilterCount > 0
@@ -88,7 +90,7 @@ function FamiliesPage() {
   const clearFilters = () => {
     setFilterMaxIncome(''); setFilterMinIncome(''); setFilterMinPeople('')
     setFilterDisabled(''); setFilterRent(''); setFilterSingleParent('')
-    setFilterReason(''); setFilterOrigin('')
+    setFilterReason(''); setFilterOrigin(''); setFilterProject('')
   }
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
@@ -101,6 +103,12 @@ function FamiliesPage() {
   useEffect(() => {
     loadFamilies()
   }, [page, statusFilter, showPreviousBeneficiaries, hasAdvancedFilter])
+
+  useEffect(() => {
+    familyService.getReferralProjects()
+      .then(setProjectNames)
+      .catch(() => setProjectNames([]))
+  }, [])
 
   const loadFamilies = async () => {
     setLoading(true)
@@ -137,6 +145,10 @@ function FamiliesPage() {
     if (filterSingleParent === 'nao' && isSingleParent(family.spouseName)) return false
     if (filterReason && family.requestReason !== filterReason) return false
     if (filterOrigin && family.origin !== filterOrigin) return false
+    if (filterProject && !(
+      family.registrationChannel === 'PROJETO' &&
+      (family.referrerName || '').toLowerCase().includes(filterProject.toLowerCase())
+    )) return false
     return true
   })
 
@@ -520,6 +532,18 @@ function FamiliesPage() {
                     <MenuItem value="MEMBRO_IGREJA">Membro da igreja</MenuItem>
                     <MenuItem value="INSTITUICAO_PARCEIRA">Instituição parceira</MenuItem>
                     <MenuItem value="OUTRO">Outro</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid item xs={6}>
+                <FormControl fullWidth size="small">
+                  <InputLabel>Projeto</InputLabel>
+                  <Select value={filterProject} label="Projeto"
+                    onChange={(e) => setFilterProject(e.target.value)}>
+                    <MenuItem value="">Todos</MenuItem>
+                    {projectNames.map((name) => (
+                      <MenuItem key={name} value={name}>{name}</MenuItem>
+                    ))}
                   </Select>
                 </FormControl>
               </Grid>

@@ -128,11 +128,19 @@ public class FamilyService {
             families = new PageImpl<>(familyList, pageable, 1);
         } else if (request.getStatus() != null) {
             families = familyRepository.findByStatus(request.getStatus(), pageable);
+        } else if (request.getProjectName() != null && !request.getProjectName().isBlank()) {
+            families = familyRepository.findByRegistrationChannelAndReferrerNameContainingIgnoreCase(
+                "PROJETO", request.getProjectName().trim(), pageable);
         } else {
             families = familyRepository.findAll(pageable);
         }
 
         return families.map(this::mapToResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> listProjectNames() {
+        return familyRepository.findDistinctProjectNames();
     }
 
     @Transactional(readOnly = true)

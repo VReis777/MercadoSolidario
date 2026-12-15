@@ -50,6 +50,12 @@ public class FamilyController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/referral-projects")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public java.util.List<String> referralProjects() {
+        return familyService.listProjectNames();
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
     public ResponseEntity<FamilyResponse> findById(@PathVariable Long id) {

@@ -104,6 +104,7 @@ export interface FamilySearchRequest {
   origin?: string
   requestReason?: string
   status?: string
+  projectName?: string
 }
 
 export interface FamilyPageResponse {
