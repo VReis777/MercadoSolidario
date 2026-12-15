@@ -5,46 +5,20 @@ import {
   Button,
   Card,
   CardContent,
-  Checkbox,
   Chip,
   Container,
-  FormControl,
-  FormControlLabel,
   Grid,
-  InputLabel,
   List,
   ListItem,
   ListItemText,
-  MenuItem,
-  Radio,
-  RadioGroup,
-  Select,
-  Switch,
-  Tab,
-  Tabs,
   TextField,
   Typography,
 } from '@mui/material'
-import DeleteIcon from '@mui/icons-material/Delete'
 import DownloadIcon from '@mui/icons-material/Download'
-import PersonAddIcon from '@mui/icons-material/PersonAdd'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import api from '../services/api'
 import { getApiErrorMessage } from '../utils/apiError'
-
-const needOptions = [
-  { value: 'DESEMPREGO', label: 'Desemprego' },
-  { value: 'BAIXA_RENDA', label: 'Baixa renda' },
-  { value: 'EMERGENCIA_FINANCEIRA', label: 'Emergência financeira' },
-  { value: 'DOENCA_FAMILIA', label: 'Doença na família' },
-  { value: 'PERDA_RENDA', label: 'Perda de renda' },
-  { value: 'SITUACAO_HABITACIONAL', label: 'Situação habitacional' },
-  { value: 'FAMILIA_NUMEROSA', label: 'Família numerosa' },
-  { value: 'OUTRO', label: 'Outro' },
-]
-
-const normalizeCpf = (value: string) => value.replace(/\D/g, '').slice(0, 11)
 
 interface RowError {
   row: number
@@ -61,223 +35,29 @@ interface ImportResult {
   errors: RowError[]
 }
 
-interface ManualEntry {
-  responsibleName: string
-  cpf: string
-  phone: string
-  address: string
-  spouseName: string
-  householdSize: string
-  totalIncome: string
-  paysRent: boolean
-  rentValue: string
-  hasDisabled: boolean
-  disabledCount: string
-  requestReason: string
-  hasChildren: boolean
-  childrenAges: string
-  hasElderly: boolean
-  elderlyAges: string
-  receivesBenefit: boolean | null
-  benefitDetails: string
-  observations: string
-  documentsConsent: boolean
-}
-
-const emptyEntry = (): ManualEntry => ({
-  responsibleName: '', cpf: '', phone: '', address: '', spouseName: '',
-  householdSize: '', totalIncome: '', paysRent: false, rentValue: '',
-  hasDisabled: false, disabledCount: '', requestReason: '',
-  hasChildren: false, childrenAges: '', hasElderly: false, elderlyAges: '',
-  receivesBenefit: null, benefitDetails: '', observations: '', documentsConsent: false,
-})
-
-function entryPayload(entry: ManualEntry, coordinatorName: string, projectName: string) {
-  return {
-    responsibleName: entry.responsibleName.trim(),
-    cpf: normalizeCpf(entry.cpf),
-    phone: entry.phone.trim(),
-    address: entry.address.trim(),
-    spouseName: entry.spouseName.trim() || undefined,
-    householdSize: Number(entry.householdSize),
-    totalIncome: Number(entry.totalIncome.replace(',', '.')),
-    paysRent: entry.paysRent,
-    rentValue: entry.paysRent && entry.rentValue.trim() ? Number(entry.rentValue.replace(',', '.')) : undefined,
-    disabledCount: entry.hasDisabled ? Number(entry.disabledCount || 0) : 0,
-    requestReason: entry.requestReason,
-    origin: 'INDICACAO',
-    referrerName: projectName.trim(),
-    referralCoordinator: coordinatorName.trim(),
-    observations: entry.observations.trim() || undefined,
-    hasChildren: entry.hasChildren,
-    childrenAges: entry.hasChildren ? entry.childrenAges.trim() : undefined,
-    hasElderly: entry.hasElderly,
-    elderlyAges: entry.hasElderly ? entry.elderlyAges.trim() : undefined,
-    receivesBenefit: entry.receivesBenefit === true,
-    benefitDetails: entry.receivesBenefit === true ? entry.benefitDetails.trim() : undefined,
-    documentsConsent: entry.documentsConsent,
-    registrationChannel: 'PROJETO',
-  }
-}
-
-function validateEntry(entry: ManualEntry): string[] {
-  const missing: string[] = []
-  if (entry.responsibleName.trim().length < 3) missing.push('nome completo')
-  if (normalizeCpf(entry.cpf).length !== 11) missing.push('CPF válido')
-  if (!entry.phone.trim()) missing.push('telefone')
-  if (!entry.address.trim()) missing.push('endereço')
-  if (!entry.householdSize || Number(entry.householdSize) < 1) missing.push('pessoas na família')
-  if (entry.totalIncome.trim() === '' || Number.isNaN(Number(entry.totalIncome.replace(',', '.')))) missing.push('renda familiar')
-  if (!entry.requestReason) missing.push('maior necessidade')
-  if (entry.hasChildren && !entry.childrenAges.trim()) missing.push('idade das crianças')
-  if (entry.hasElderly && !entry.elderlyAges.trim()) missing.push('idade dos idosos')
-  if (entry.hasDisabled && !entry.disabledCount) missing.push('quantidade de PcD/neurodivergência')
-  if (entry.receivesBenefit === null) missing.push('responder se recebe benefício (Sim ou Não)')
-  if (entry.receivesBenefit === true && !entry.benefitDetails.trim()) missing.push('qual benefício')
-  if (!entry.documentsConsent) missing.push('marcar "Estou ciente"')
-  return missing
-}
-
-function ManualEntryForm({ entry, onChange }: { entry: ManualEntry; onChange: (e: ManualEntry) => void }) {
-  const set = <K extends keyof ManualEntry>(field: K, value: ManualEntry[K]) => onChange({ ...entry, [field]: value })
-  return (
-    <Grid container spacing={2}>
-      <Grid item xs={12} sm={8}>
-        <TextField required fullWidth label="Nome completo" value={entry.responsibleName}
-          onChange={(e) => set('responsibleName', e.target.value)} inputProps={{ maxLength: 255 }} />
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <TextField required fullWidth label="CPF" value={entry.cpf}
-          onChange={(e) => set('cpf', normalizeCpf(e.target.value))}
-          helperText="Somente números" inputProps={{ inputMode: 'numeric', maxLength: 11 }} />
-      </Grid>
-      <Grid item xs={12} sm={6}>
-        <TextField required fullWidth label="Telefone" value={entry.phone}
-          onChange={(e) => set('phone', e.target.value)} inputProps={{ maxLength: 20 }}
-          placeholder="(24) 99999-0000" />
-      </Grid>
-      <Grid item xs={12} sm={6}>
-        <TextField fullWidth label="Cônjuge (se houver)" value={entry.spouseName}
-          onChange={(e) => set('spouseName', e.target.value)} inputProps={{ maxLength: 255 }} />
-      </Grid>
-      <Grid item xs={12}>
-        <TextField required fullWidth label="Endereço" value={entry.address}
-          onChange={(e) => set('address', e.target.value)} inputProps={{ maxLength: 500 }}
-          placeholder="Rua, número, bairro" />
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <TextField required fullWidth type="number" label="Pessoas na família" value={entry.householdSize}
-          onChange={(e) => set('householdSize', e.target.value)}
-          helperText="Total de pessoas que moram com você" inputProps={{ min: 1, step: 1 }} />
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <TextField required fullWidth type="number" label="Renda familiar (R$)" value={entry.totalIncome}
-          onChange={(e) => set('totalIncome', e.target.value)}
-          helperText="Se não tiver renda, informe 0" inputProps={{ min: 0, step: '0.01' }} />
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <FormControlLabel
-          control={<Switch checked={entry.paysRent} onChange={(e) => set('paysRent', e.target.checked)} />}
-          label="Paga aluguel?" sx={{ mt: 1 }} />
-        {entry.paysRent && (
-          <TextField fullWidth type="number" label="Valor do aluguel (R$, opcional)" value={entry.rentValue}
-            onChange={(e) => set('rentValue', e.target.value)}
-            helperText="Se não souber informar, deixe em branco" inputProps={{ min: 0, step: '0.01' }} sx={{ mt: 1 }} />
-        )}
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <FormControlLabel
-          control={<Switch checked={entry.hasDisabled} onChange={(e) => set('hasDisabled', e.target.checked)} />}
-          label="Pessoa com Deficiência/Neurodivergência na família?" sx={{ mt: 1 }} />
-        {entry.hasDisabled && (
-          <TextField required fullWidth type="number" label="Quantas? (inclui neurodivergência)" value={entry.disabledCount}
-            onChange={(e) => set('disabledCount', e.target.value)}
-            inputProps={{ min: 1, step: 1 }} sx={{ mt: 1 }} />
-        )}
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <FormControl fullWidth required>
-          <InputLabel>Maior necessidade</InputLabel>
-          <Select value={entry.requestReason} label="Maior necessidade"
-            onChange={(e) => set('requestReason', e.target.value)}>
-            {needOptions.map((option) => (
-              <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <FormControlLabel
-          control={<Switch checked={entry.hasChildren} onChange={(e) => set('hasChildren', e.target.checked)} />}
-          label="Tem criança na família?" sx={{ mt: 1 }} />
-        {entry.hasChildren && (
-          <TextField required fullWidth label="Idade das crianças" value={entry.childrenAges}
-            onChange={(e) => set('childrenAges', e.target.value)} inputProps={{ maxLength: 255 }}
-            placeholder="Ex.: 4, 7, 12" helperText="Idades separadas por vírgula" sx={{ mt: 1 }} />
-        )}
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <FormControlLabel
-          control={<Switch checked={entry.hasElderly} onChange={(e) => set('hasElderly', e.target.checked)} />}
-          label="Tem idoso na família?" sx={{ mt: 1 }} />
-        {entry.hasElderly && (
-          <TextField required fullWidth label="Idade dos idosos" value={entry.elderlyAges}
-            onChange={(e) => set('elderlyAges', e.target.value)} inputProps={{ maxLength: 255 }}
-            placeholder="Ex.: 68, 72" helperText="Idades separadas por vírgula" sx={{ mt: 1 }} />
-        )}
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <Typography variant="body2" sx={{ mt: 1, mb: 0.5 }}>
-          Recebe algum benefício? <span style={{ color: '#d32f2f' }}>*</span>
-        </Typography>
-        <RadioGroup row value={entry.receivesBenefit === null ? '' : String(entry.receivesBenefit)}
-          onChange={(e) => set('receivesBenefit', e.target.value === 'true')}>
-          <FormControlLabel value="true" control={<Radio size="small" />} label="Sim" />
-          <FormControlLabel value="false" control={<Radio size="small" />} label="Não" />
-        </RadioGroup>
-        {entry.receivesBenefit === true && (
-          <TextField required fullWidth label="Qual benefício?" value={entry.benefitDetails}
-            onChange={(e) => set('benefitDetails', e.target.value)} inputProps={{ maxLength: 255 }}
-            placeholder="Ex.: Bolsa Família, BPC" sx={{ mt: 1 }} />
-        )}
-      </Grid>
-      <Grid item xs={12} sm={6}>
-        <TextField fullWidth multiline minRows={2} label="Observação" value={entry.observations}
-          onChange={(e) => set('observations', e.target.value)} inputProps={{ maxLength: 2000 }} />
-      </Grid>
-      <Grid item xs={12} sm={6}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Poderão ser solicitados documentos para verificação dos dados informados.
-        </Typography>
-        <FormControlLabel
-          control={<Checkbox checked={entry.documentsConsent}
-            onChange={(e) => set('documentsConsent', e.target.checked)} />}
-          label="Estou ciente e autorizo a verificação dos meus dados" />
-      </Grid>
-    </Grid>
-  )
+/** "projeto-do-morro" → "Projeto Do Morro"; nomes já escritos são mantidos. */
+function slugToProjectName(slug: string | undefined): string {
+  if (!slug) return ''
+  const withSpaces = slug.replace(/-/g, ' ').trim()
+  const words = withSpaces.split(/\s+/)
+  const allLower = words.every((w) => w === w.toLowerCase())
+  if (!allLower) return withSpaces
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
 function ProjectRegistrationPage() {
-  const [tab, setTab] = useState(0)
+  const { project: projectSlug } = useParams()
+  const linkedProject = slugToProjectName(projectSlug)
   const [coordinatorName, setCoordinatorName] = useState('')
-  const [projectName, setProjectName] = useState('')
-
-  // Planilha
+  const [projectName, setProjectName] = useState(linkedProject)
   const [file, setFile] = useState<File | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  // Manual
-  const [draft, setDraft] = useState<ManualEntry>(emptyEntry)
-  const [entries, setEntries] = useState<ManualEntry[]>([])
-
   const [saving, setSaving] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState('')
-  const [sheetResult, setSheetResult] = useState<ImportResult | null>(null)
-  const [manualResult, setManualResult] = useState<{ created: string[]; errors: { name: string; message: string }[] } | null>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const projectReady = coordinatorName.trim().length > 0 && projectName.trim().length > 0
+  const projectReady = projectName.trim().length > 0 && coordinatorName.trim().length > 0
 
   const downloadTemplate = async () => {
     setDownloading(true)
@@ -297,7 +77,7 @@ function ProjectRegistrationPage() {
     }
   }
 
-  const submitSheet = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!file) {
       setError('Selecione a planilha preenchida (.xlsx ou .xls).')
@@ -305,7 +85,7 @@ function ProjectRegistrationPage() {
     }
     setSaving(true)
     setError('')
-    setSheetResult(null)
+    setResult(null)
     try {
       const formData = new FormData()
       formData.append('file', file)
@@ -314,7 +94,7 @@ function ProjectRegistrationPage() {
       const response = await api.post<ImportResult>('/public/beneficiaries/project-import', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      setSheetResult(response.data)
+      setResult(response.data)
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, 'Não foi possível importar a planilha. Verifique o arquivo e tente novamente.'))
     } finally {
@@ -322,61 +102,10 @@ function ProjectRegistrationPage() {
     }
   }
 
-  const addEntry = () => {
-    const missing = validateEntry(draft)
-    if (missing.length > 0) {
-      setError(`Complete antes de adicionar: ${missing.join(', ')}.`)
-      return
-    }
-    setError('')
-    setEntries([...entries, draft])
-    setDraft(emptyEntry())
-  }
-
-  const submitManual = async () => {
-    if (entries.length === 0) {
-      setError('Adicione pelo menos uma pessoa antes de enviar.')
-      return
-    }
-    setSaving(true)
-    setError('')
-    setManualResult(null)
-    const created: string[] = []
-    const errors: { name: string; message: string }[] = []
-    for (const entry of entries) {
-      try {
-        await api.post('/public/beneficiaries', entryPayload(entry, coordinatorName, projectName))
-        created.push(entry.responsibleName.trim())
-      } catch (requestError) {
-        errors.push({
-          name: entry.responsibleName.trim() || '(sem nome)',
-          message: getApiErrorMessage(requestError, 'Não foi possível cadastrar.'),
-        })
-      }
-    }
-    setManualResult({ created, errors })
-    setEntries([])
-    setDraft(emptyEntry())
-    setSaving(false)
-  }
-
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     setFile(event.target.files?.[0] || null)
-    setSheetResult(null)
+    setResult(null)
   }
-
-  const renderErrors = (errors: { row?: number; name: string; messages?: string[]; message?: string }[]) => (
-    <List dense disablePadding>
-      {errors.map((rowError, idx) => (
-        <ListItem key={idx} disableGutters>
-          <ListItemText
-            primary={rowError.row ? `Linha ${rowError.row} — ${rowError.name}` : rowError.name}
-            secondary={rowError.messages ? rowError.messages.join(' ') : rowError.message}
-          />
-        </ListItem>
-      ))}
-    </List>
-  )
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 3, md: 6 } }}>
@@ -386,8 +115,9 @@ function ProjectRegistrationPage() {
             Cadastro de famílias via projeto
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Informe quem está enviando e o projeto. Depois cadastre as famílias manualmente
-            (recomendado para poucas pessoas) ou envie uma planilha Excel com várias de uma vez.
+            Baixe a planilha modelo, preencha uma família por linha e envie o arquivo.
+            Somente as linhas completas e válidas serão cadastradas — o sistema mostra
+            quais nomes foram aceitos e o que falta nas demais.
           </Typography>
 
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -396,147 +126,91 @@ function ProjectRegistrationPage() {
             <Grid item xs={12} sm={6}>
               <TextField required fullWidth label="Nome do responsável pelo projeto"
                 value={coordinatorName} onChange={(e) => setCoordinatorName(e.target.value)}
-                inputProps={{ maxLength: 255 }} helperText="Pessoa que está enviando a lista" />
+                inputProps={{ maxLength: 255 }}
+                helperText="Pessoa que está enviando a lista" />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField required fullWidth label="Nome do projeto"
-                value={projectName} onChange={(e) => setProjectName(e.target.value)}
-                inputProps={{ maxLength: 255 }} helperText="Ex.: Projeto do Morro, GAAP" />
+              {linkedProject ? (
+                <Box>
+                  <Typography variant="body2" sx={{ mb: 0.5 }}>Projeto</Typography>
+                  <Chip color="primary" label={linkedProject} />
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                    Definido pelo link que você recebeu — não pode ser alterado.
+                  </Typography>
+                </Box>
+              ) : (
+                <TextField required fullWidth label="Nome do projeto"
+                  value={projectName} onChange={(e) => setProjectName(e.target.value)}
+                  inputProps={{ maxLength: 255 }} />
+              )}
             </Grid>
           </Grid>
 
-          <Tabs value={tab} onChange={(_, v) => { setTab(v); setError('') }} sx={{ mb: 2 }}>
-            <Tab label="Cadastro manual" />
-            <Tab label="Planilha Excel (várias pessoas)" />
-          </Tabs>
+          <Box sx={{ mb: 3, p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 2 }}>
+            <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadTemplate}
+              disabled={downloading || !projectReady}>
+              {downloading ? 'Baixando...' : '1. Baixar planilha modelo (Excel)'}
+            </Button>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+              A planilha já vem com todas as colunas e as instruções de preenchimento.
+            </Typography>
+          </Box>
 
-          {tab === 0 && (
-            <Box>
-              <Alert severity="info" sx={{ mb: 2 }}>
-                Preencha os dados de cada família e clique em "Adicionar à lista". Quando terminar,
-                envie tudo de uma vez. Ideal para 1 a 3 pessoas.
-              </Alert>
-
-              <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2, mb: 2 }}>
-                <Typography variant="subtitle2" gutterBottom>
-                  {entries.length === 0 ? 'Nova família' : `Adicionando próxima família (${entries.length} na lista)`}
+          <Box component="form" onSubmit={submit}>
+            <Grid container spacing={2}>
+              <Grid item xs={12}>
+                <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}
+                  sx={{ mr: 2 }}>
+                  2. Escolher planilha preenchida
+                  <input ref={fileInputRef} type="file" hidden accept=".xlsx,.xls"
+                    onChange={onFileChange} />
+                </Button>
+                <Typography component="span" variant="body2" color="text.secondary">
+                  {file ? file.name : 'Nenhum arquivo selecionado (.xlsx ou .xls)'}
                 </Typography>
-                <ManualEntryForm entry={draft} onChange={setDraft} />
-                <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
-                  <Button variant="outlined" startIcon={<PersonAddIcon />} onClick={addEntry}>
-                    Adicionar à lista
-                  </Button>
-                  {entries.length > 0 && (
-                    <Button variant="text" color="error" onClick={() => setEntries([])}>
-                      Limpar lista
-                    </Button>
-                  )}
-                </Box>
-              </Box>
+              </Grid>
+              <Grid item xs={12}>
+                <Button type="submit" variant="contained" size="large" fullWidth
+                  disabled={saving || !projectReady || !file}>
+                  {saving ? 'Enviando...' : '3. Enviar planilha e cadastrar famílias'}
+                </Button>
+              </Grid>
+            </Grid>
+          </Box>
 
-              {entries.length > 0 && (
+          {result && (
+            <Box sx={{ mt: 3 }}>
+              <Alert severity={result.failed === 0 ? 'success' : 'warning'} sx={{ mb: 2 }}>
+                {result.created} cadastro(s) realizado(s) de {result.totalRows} linha(s) lida(s).
+                {result.failed > 0 && ` ${result.failed} linha(s) recusada(s) — veja abaixo o que falta.`}
+              </Alert>
+              {result.createdNames.length > 0 && (
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="subtitle2" gutterBottom>
-                    Famílias na lista ({entries.length})
+                    Nomes cadastrados ({result.createdNames.length})
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {result.createdNames.map((name, idx) => (
+                      <Chip key={idx} size="small" color="success" variant="outlined" label={name} />
+                    ))}
+                  </Box>
+                </Box>
+              )}
+              {result.errors.length > 0 && (
+                <Box>
+                  <Typography variant="subtitle2" color="error" gutterBottom>
+                    Linhas recusadas — corrija na planilha e envie novamente
                   </Typography>
                   <List dense disablePadding>
-                    {entries.map((entry, idx) => (
-                      <ListItem key={idx} disableGutters
-                        secondaryAction={
-                          <Button size="small" color="error" onClick={() => setEntries(entries.filter((_, i) => i !== idx))}>
-                            <DeleteIcon fontSize="small" />
-                          </Button>
-                        }>
-                        <ListItemText primary={entry.responsibleName} secondary={`CPF ${entry.cpf}`} />
+                    {result.errors.map((rowError) => (
+                      <ListItem key={rowError.row} disableGutters>
+                        <ListItemText
+                          primary={`Linha ${rowError.row}${rowError.name ? ` — ${rowError.name}` : ''}`}
+                          secondary={rowError.messages.join(' ')}
+                        />
                       </ListItem>
                     ))}
                   </List>
-                </Box>
-              )}
-
-              <Button variant="contained" size="large" fullWidth onClick={submitManual}
-                disabled={saving || !projectReady || entries.length === 0}>
-                {saving ? 'Cadastrando...' : `Cadastrar ${entries.length > 0 ? `${entries.length} ` : ''}família(s)`}
-              </Button>
-
-              {manualResult && (
-                <Box sx={{ mt: 3 }}>
-                  <Alert severity={manualResult.errors.length === 0 ? 'success' : 'warning'} sx={{ mb: 2 }}>
-                    {manualResult.created.length} cadastro(s) realizado(s).
-                    {manualResult.errors.length > 0 && ` ${manualResult.errors.length} com erro — veja abaixo.`}
-                  </Alert>
-                  {manualResult.created.length > 0 && (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
-                      {manualResult.created.map((name, idx) => (
-                        <Chip key={idx} size="small" color="success" variant="outlined" label={name} />
-                      ))}
-                    </Box>
-                  )}
-                  {manualResult.errors.length > 0 && renderErrors(manualResult.errors)}
-                </Box>
-              )}
-            </Box>
-          )}
-
-          {tab === 1 && (
-            <Box component="form" onSubmit={submitSheet}>
-              <Alert severity="info" sx={{ mb: 2 }}>
-                Use quando houver várias famílias (a partir de ~4). Baixe o modelo, preencha
-                uma família por linha e envie o arquivo.
-              </Alert>
-              <Box sx={{ mb: 3, p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 2 }}>
-                <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadTemplate}
-                  disabled={downloading || !projectReady}>
-                  {downloading ? 'Baixando...' : '1. Baixar planilha modelo (Excel)'}
-                </Button>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                  A planilha já vem com todas as colunas e as instruções de preenchimento.
-                </Typography>
-              </Box>
-              <Grid container spacing={2}>
-                <Grid item xs={12}>
-                  <Button variant="outlined" component="label" startIcon={<UploadFileIcon />} sx={{ mr: 2 }}>
-                    2. Escolher planilha preenchida
-                    <input ref={fileInputRef} type="file" hidden accept=".xlsx,.xls" onChange={onFileChange} />
-                  </Button>
-                  <Typography component="span" variant="body2" color="text.secondary">
-                    {file ? file.name : 'Nenhum arquivo selecionado (.xlsx ou .xls)'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={12}>
-                  <Button type="submit" variant="contained" size="large" fullWidth
-                    disabled={saving || !projectReady || !file}>
-                    {saving ? 'Enviando...' : '3. Enviar planilha e cadastrar famílias'}
-                  </Button>
-                </Grid>
-              </Grid>
-
-              {sheetResult && (
-                <Box sx={{ mt: 3 }}>
-                  <Alert severity={sheetResult.failed === 0 ? 'success' : 'warning'} sx={{ mb: 2 }}>
-                    {sheetResult.created} cadastro(s) realizado(s) de {sheetResult.totalRows} linha(s) lida(s).
-                    {sheetResult.failed > 0 && ` ${sheetResult.failed} linha(s) recusada(s) — veja abaixo o que falta.`}
-                  </Alert>
-                  {sheetResult.createdNames.length > 0 && (
-                    <Box sx={{ mb: 2 }}>
-                      <Typography variant="subtitle2" gutterBottom>
-                        Nomes cadastrados ({sheetResult.createdNames.length})
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {sheetResult.createdNames.map((name, idx) => (
-                          <Chip key={idx} size="small" color="success" variant="outlined" label={name} />
-                        ))}
-                      </Box>
-                    </Box>
-                  )}
-                  {sheetResult.errors.length > 0 && (
-                    <Box>
-                      <Typography variant="subtitle2" color="error" gutterBottom>
-                        Linhas recusadas — corrija na planilha e envie novamente
-                      </Typography>
-                      {renderErrors(sheetResult.errors)}
-                    </Box>
-                  )}
                 </Box>
               )}
             </Box>
