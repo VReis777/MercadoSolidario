@@ -20,6 +20,7 @@ import RunTimingPage from './pages/RunTimingPage'
 import ColocadosPage from './pages/ColocadosPage'
 import BeneficiaryRegistrationPage from './pages/BeneficiaryRegistrationPage'
 import ProjectRegistrationPage from './pages/ProjectRegistrationPage'
+import RegistrationUnavailablePage from './pages/RegistrationUnavailablePage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import FamiliesPage from './pages/FamiliesPage'
@@ -46,7 +47,8 @@ function LegacyRedirect({ to }: { to: string }) {
   return <Navigate to={to + search} replace />
 }
 
-const PUBLIC_TRACKED_PATHS = ['/', '/nossahistoria', '/conheca', '/doacao', '/run', '/sou-empresa']
+const PUBLIC_TRACKED_PATHS = ['/', '/nossahistoria', '/conheca', '/doacao', '/run', '/sou-empresa',
+  '/cadastro-beneficiado/internet', '/cadastro-beneficiado/projeto']
 
 // /rum/* redireciona para /run/* preservando o caminho (links/e-mails antigos).
 function RumRedirect() {
@@ -79,7 +81,8 @@ function AppContent() {
     '/',
     '/donate', '/doacao',
     '/request-help', '/solicitar-atendimento',
-    '/cadastro-beneficiado', '/sou-empresa',
+    '/cadastro-beneficiado', '/cadastro-beneficiado/internet', '/cadastro-beneficiado/projeto',
+    '/sou-empresa',
     '/login', '/entrar',
     '/set-password', '/definir-senha',
   ]
@@ -120,9 +123,10 @@ function AppContent() {
         <Route path="/rum/*" element={<RumRedirect />} />
         <Route path="/donate" element={<Navigate to="/doacao" replace />} />
         <Route path="/doacao" element={<PublicDonationPage />} />
-        <Route path="/cadastro-beneficiado" element={<BeneficiaryRegistrationPage />} />
+        <Route path="/cadastro-beneficiado" element={<RegistrationUnavailablePage />} />
+        <Route path="/cadastro-beneficiado/internet" element={<BeneficiaryRegistrationPage />} />
         <Route path="/cadastro-beneficiado/projeto" element={<ProjectRegistrationPage />} />
-        <Route path="/cadastro-beneficiado/:channel" element={<BeneficiaryRegistrationPage />} />
+        <Route path="/cadastro-beneficiado/:channel" element={<RegistrationUnavailablePage />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />
         <Route path="/conecta" element={<WhatsAppConnectPage />} />
         <Route path="/set-password" element={<LegacyRedirect to="/definir-senha" />} />

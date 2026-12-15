@@ -20,7 +20,7 @@ import {
   Typography,
 } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import api from '../services/api'
 import { getApiErrorMessage } from '../utils/apiError'
 
@@ -38,7 +38,8 @@ const needOptions = [
 const normalizeCpf = (value: string) => value.replace(/\D/g, '').slice(0, 11)
 
 function BeneficiaryRegistrationPage() {
-  const [knownVia, setKnownVia] = useState<'internet' | 'instagram'>('internet')
+  const { channel } = useParams()
+  const [knownVia, setKnownVia] = useState<'internet' | 'instagram'>(channel === 'instagram' ? 'instagram' : 'internet')
   const [responsibleName, setResponsibleName] = useState('')
   const [cpf, setCpf] = useState('')
   const [phone, setPhone] = useState('')

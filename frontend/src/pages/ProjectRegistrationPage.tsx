@@ -82,6 +82,8 @@ interface ManualEntry {
   benefitDetails: string
   observations: string
   documentsConsent: boolean
+  indicador: string
+  projeto: string
 }
 
 const emptyEntry = (): ManualEntry => ({
@@ -90,9 +92,10 @@ const emptyEntry = (): ManualEntry => ({
   hasDisabled: false, disabledCount: '', requestReason: '',
   hasChildren: false, childrenAges: '', hasElderly: false, elderlyAges: '',
   receivesBenefit: null, benefitDetails: '', observations: '', documentsConsent: false,
+  indicador: '', projeto: '',
 })
 
-function entryPayload(entry: ManualEntry, coordinatorName: string, projectName: string) {
+function entryPayload(entry: ManualEntry) {
   return {
     responsibleName: entry.responsibleName.trim(),
     cpf: normalizeCpf(entry.cpf),
@@ -106,8 +109,8 @@ function entryPayload(entry: ManualEntry, coordinatorName: string, projectName: 
     disabledCount: entry.hasDisabled ? Number(entry.disabledCount || 0) : 0,
     requestReason: entry.requestReason,
     origin: 'INDICACAO',
-    referrerName: projectName.trim(),
-    referralCoordinator: coordinatorName.trim(),
+    referrerName: entry.projeto.trim(),
+    referralCoordinator: entry.indicador.trim(),
     observations: entry.observations.trim() || undefined,
     hasChildren: entry.hasChildren,
     childrenAges: entry.hasChildren ? entry.childrenAges.trim() : undefined,
@@ -135,6 +138,8 @@ function validateEntry(entry: ManualEntry): string[] {
   if (entry.receivesBenefit === null) missing.push('responder se recebe benefício (Sim ou Não)')
   if (entry.receivesBenefit === true && !entry.benefitDetails.trim()) missing.push('qual benefício')
   if (!entry.documentsConsent) missing.push('marcar "Estou ciente"')
+  if (!entry.indicador.trim()) missing.push('nome de quem indicou')
+  if (!entry.projeto.trim()) missing.push('nome do projeto')
   return missing
 }
 
@@ -164,6 +169,16 @@ function ManualEntryForm({ entry, onChange }: { entry: ManualEntry; onChange: (e
         <TextField required fullWidth label="Endereço" value={entry.address}
           onChange={(e) => set('address', e.target.value)} inputProps={{ maxLength: 500 }}
           placeholder="Rua, número, bairro" />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField required fullWidth label="Nome de quem indicou" value={entry.indicador}
+          onChange={(e) => set('indicador', e.target.value)} inputProps={{ maxLength: 255 }}
+          helperText="Pessoa ou projeto que indicou esta família" />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField required fullWidth label="Nome do projeto" value={entry.projeto}
+          onChange={(e) => set('projeto', e.target.value)} inputProps={{ maxLength: 255 }}
+          helperText="Se não for de nenhum projeto, escreva 'não tem projeto'" />
       </Grid>
       <Grid item xs={12} sm={4}>
         <TextField required fullWidth type="number" label="Pessoas na família" value={entry.householdSize}
@@ -343,7 +358,7 @@ function ProjectRegistrationPage() {
     const errors: { name: string; message: string }[] = []
     for (const entry of entries) {
       try {
-        await api.post('/public/beneficiaries', entryPayload(entry, coordinatorName, projectName))
+        await api.post('/public/beneficiaries', entryPayload(entry))
         created.push(entry.responsibleName.trim())
       } catch (requestError) {
         errors.push({
@@ -384,27 +399,11 @@ function ProjectRegistrationPage() {
             Cadastro de famílias via projeto
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Informe quem está enviando a lista e o nome do projeto (ou escreva que não é de
-            nenhum projeto). Depois cadastre as famílias uma a uma ou envie uma planilha
-            Excel com várias de uma vez.
+            Cadastre as famílias uma a uma ou envie uma planilha Excel com várias de uma vez.
+            Em cada cadastro é preciso informar quem indicou e o nome do projeto.
           </Typography>
 
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField required fullWidth label="Nome de quem está enviando a lista"
-                value={coordinatorName} onChange={(e) => setCoordinatorName(e.target.value)}
-                inputProps={{ maxLength: 255 }}
-                helperText="Pode ser o responsável pelo projeto ou a pessoa que está indicando" />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField required fullWidth label="Nome do projeto"
-                value={projectName} onChange={(e) => setProjectName(e.target.value)}
-                inputProps={{ maxLength: 255 }}
-                helperText="Se não for de nenhum projeto, escreva 'não tem projeto'" />
-            </Grid>
-          </Grid>
 
           <Tabs value={tab} onChange={(_, v) => { setTab(v); setError('') }} sx={{ mb: 2 }}>
             <Tab label="Cadastro manual" />
@@ -456,7 +455,7 @@ function ProjectRegistrationPage() {
               )}
 
               <Button variant="contained" size="large" fullWidth onClick={submitManual}
-                disabled={saving || !projectReady || entries.length === 0}>
+                disabled={saving || entries.length === 0}>
                 {saving ? 'Cadastrando...' : `Cadastrar ${entries.length > 0 ? `${entries.length} ` : ''}família(s)`}
               </Button>
 
@@ -483,8 +482,22 @@ function ProjectRegistrationPage() {
             <Box component="form" onSubmit={submitSheet}>
               <Alert severity="info" sx={{ mb: 2 }}>
                 Use quando houver várias famílias. Baixe o modelo, preencha uma família por
-                linha e envie o arquivo.
+                linha e envie o arquivo — quem envia a planilha vale para todas as linhas.
               </Alert>
+              <Grid container spacing={2} sx={{ mb: 3 }}>
+                <Grid item xs={12} sm={6}>
+                  <TextField required fullWidth label="Nome de quem está enviando a lista"
+                    value={coordinatorName} onChange={(e) => setCoordinatorName(e.target.value)}
+                    inputProps={{ maxLength: 255 }}
+                    helperText="Pessoa que está enviando a planilha" />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField required fullWidth label="Nome do projeto"
+                    value={projectName} onChange={(e) => setProjectName(e.target.value)}
+                    inputProps={{ maxLength: 255 }}
+                    helperText="Se não for de nenhum projeto, escreva 'não tem projeto'" />
+                </Grid>
+              </Grid>
               <Box sx={{ mb: 3, p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 2 }}>
                 <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadTemplate}
                   disabled={downloading || !projectReady}>
