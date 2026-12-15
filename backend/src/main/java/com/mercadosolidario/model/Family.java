@@ -93,6 +93,9 @@ public class Family {
     @Column(name = "documents_consent")
     private Boolean documentsConsent = false;
 
+    @Column(name = "registration_channel", length = 20)
+    private String registrationChannel;
+
     @Column(name = "previous_beneficiary")
     private Boolean previousBeneficiary = false;
 

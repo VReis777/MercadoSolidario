@@ -78,5 +78,8 @@ public class FamilyCreateRequest {
 
     private Boolean documentsConsent;
 
+    @Size(max = 20, message = "Canal de cadastro inválido")
+    private String registrationChannel;
+
     private List<FamilyMemberRequest> members;
 }

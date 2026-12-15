@@ -295,8 +295,32 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
                 <Typography fontWeight={500}>{family?.origin?.replace(/_/g, ' ') || '-'}</Typography>
               </DetailRow>
               <DetailRow>
+                <DetailLabel>Canal:</DetailLabel>
+                <Typography fontWeight={500}>
+                  {family?.registrationChannel === 'INSTAGRAM' ? 'Instagram' : family?.registrationChannel === 'PROJETO' ? 'Projeto/Indicação' : family?.registrationChannel === 'SITE' ? 'Site' : (family?.registrationChannel || '-')}
+                </Typography>
+              </DetailRow>
+              <DetailRow>
                 <DetailLabel>Indicado por:</DetailLabel>
                 <Typography fontWeight={500}>{family?.referrerName || '-'}</Typography>
+              </DetailRow>
+              <DetailRow>
+                <DetailLabel>Crianças:</DetailLabel>
+                <Typography fontWeight={500}>
+                  {family?.hasChildren ? `Sim — idades: ${family?.childrenAges || '-'}` : 'Não'}
+                </Typography>
+              </DetailRow>
+              <DetailRow>
+                <DetailLabel>Idosos:</DetailLabel>
+                <Typography fontWeight={500}>
+                  {family?.hasElderly ? `Sim — idades: ${family?.elderlyAges || '-'}` : 'Não'}
+                </Typography>
+              </DetailRow>
+              <DetailRow>
+                <DetailLabel>Benefício:</DetailLabel>
+                <Typography fontWeight={500}>
+                  {family?.receivesBenefit ? `Sim — ${family?.benefitDetails || '-'}` : 'Não'}
+                </Typography>
               </DetailRow>
             </Grid>
 

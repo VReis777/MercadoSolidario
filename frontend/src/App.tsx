@@ -120,6 +120,7 @@ function AppContent() {
         <Route path="/donate" element={<Navigate to="/doacao" replace />} />
         <Route path="/doacao" element={<PublicDonationPage />} />
         <Route path="/cadastro-beneficiado" element={<BeneficiaryRegistrationPage />} />
+        <Route path="/cadastro-beneficiado/:channel" element={<BeneficiaryRegistrationPage />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />
         <Route path="/conecta" element={<WhatsAppConnectPage />} />
         <Route path="/set-password" element={<LegacyRedirect to="/definir-senha" />} />

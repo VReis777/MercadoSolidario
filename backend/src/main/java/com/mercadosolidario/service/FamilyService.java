@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -68,6 +69,15 @@ public class FamilyService {
         family.setReceivesBenefit(Boolean.TRUE.equals(request.getReceivesBenefit()));
         family.setBenefitDetails(Boolean.TRUE.equals(request.getReceivesBenefit()) ? request.getBenefitDetails() : null);
         family.setDocumentsConsent(Boolean.TRUE.equals(request.getDocumentsConsent()));
+        String channel = request.getRegistrationChannel();
+        channel = channel == null || channel.isBlank() ? "SITE" : channel.toUpperCase();
+        if (!Set.of("SITE", "INSTAGRAM", "PROJETO").contains(channel)) {
+            throw new IllegalArgumentException("Canal de cadastro inválido");
+        }
+        if ("PROJETO".equals(channel) && (request.getReferrerName() == null || request.getReferrerName().isBlank())) {
+            throw new IllegalArgumentException("Informe qual projeto ou pessoa te indicou");
+        }
+        family.setRegistrationChannel(channel);
         family.setStatus(FamilyStatus.CADASTRADA);
 
         // Calculate dependents
@@ -251,6 +261,7 @@ public class FamilyService {
             .receivesBenefit(family.getReceivesBenefit())
             .benefitDetails(family.getBenefitDetails())
             .documentsConsent(family.getDocumentsConsent())
+            .registrationChannel(family.getRegistrationChannel())
             .previousBeneficiary(family.getPreviousBeneficiary())
             .previousBeneficiaryYears(family.getPreviousBeneficiaryYears())
             .previousBeneficiaryNotes(family.getPreviousBeneficiaryNotes())

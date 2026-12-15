@@ -20,7 +20,7 @@ import {
   Typography,
 } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import api from '../services/api'
 import { getApiErrorMessage } from '../utils/apiError'
 
@@ -38,6 +38,9 @@ const needOptions = [
 const normalizeCpf = (value: string) => value.replace(/\D/g, '').slice(0, 11)
 
 function BeneficiaryRegistrationPage() {
+  const { channel } = useParams()
+  const isProject = channel === 'projeto'
+  const [knownVia, setKnownVia] = useState<'internet' | 'instagram'>('internet')
   const [responsibleName, setResponsibleName] = useState('')
   const [cpf, setCpf] = useState('')
   const [phone, setPhone] = useState('')
@@ -80,8 +83,8 @@ function BeneficiaryRegistrationPage() {
         rentValue: paysRent && rentValue.trim() ? Number(rentValue.replace(',', '.')) : undefined,
         disabledCount: hasDisabled ? Number(disabledCount || 0) : 0,
         requestReason,
-        origin: referrerName.trim() ? 'INDICACAO' : 'CADASTRO_PROPRIO',
-        referrerName: referrerName.trim() || undefined,
+        origin: isProject ? 'INDICACAO' : 'CADASTRO_PROPRIO',
+        referrerName: isProject ? referrerName.trim() : undefined,
         observations: observations.trim() || undefined,
         hasChildren,
         childrenAges: hasChildren ? childrenAges.trim() : undefined,
@@ -90,6 +93,7 @@ function BeneficiaryRegistrationPage() {
         receivesBenefit: receivesBenefit === true,
         benefitDetails: receivesBenefit === true ? benefitDetails.trim() : undefined,
         documentsConsent,
+        registrationChannel: isProject ? 'PROJETO' : (knownVia === 'instagram' ? 'INSTAGRAM' : 'SITE'),
       })
       setDone(true)
     } catch (requestError) {
@@ -133,6 +137,11 @@ function BeneficiaryRegistrationPage() {
             Cadastro não garante contemplação: cada família passa por análise da equipe.
           </Typography>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          {isProject && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              Você foi direcionado por um projeto ou pessoa — informe abaixo qual foi o projeto ou quem te indicou.
+            </Alert>
+          )}
           <Box component="form" onSubmit={submit}>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={8}>
@@ -236,11 +245,24 @@ function BeneficiaryRegistrationPage() {
                     placeholder="Ex.: Bolsa Família, BPC" sx={{ mt: 1 }} />
                 )}
               </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="Indicado por grupo/apoio (se houver)" value={referrerName}
-                  onChange={(e) => setReferrerName(e.target.value)} inputProps={{ maxLength: 255 }}
-                  helperText="Quem indicou você? Ex.: grupo de mães, instituição" />
-              </Grid>
+              {isProject ? (
+                <Grid item xs={12} sm={6}>
+                  <TextField required fullWidth label="Projeto ou pessoa que te indicou" value={referrerName}
+                    onChange={(e) => setReferrerName(e.target.value)} inputProps={{ maxLength: 255 }}
+                    helperText="Ex.: Projeto do Morro, GAAP, José do Bom" />
+                </Grid>
+              ) : (
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="body2" sx={{ mt: 1, mb: 0.5 }}>
+                    Como você conheceu o Mercado Solidário? <span style={{ color: '#d32f2f' }}>*</span>
+                  </Typography>
+                  <RadioGroup row value={knownVia}
+                    onChange={(e) => setKnownVia(e.target.value as 'internet' | 'instagram')}>
+                    <FormControlLabel value="internet" control={<Radio size="small" />} label="Pela internet" />
+                    <FormControlLabel value="instagram" control={<Radio size="small" />} label="Pelo Instagram" />
+                  </RadioGroup>
+                </Grid>
+              )}
               <Grid item xs={12} sm={6}>
                 <TextField fullWidth multiline minRows={2} label="Observação" value={observations}
                   onChange={(e) => setObservations(e.target.value)} inputProps={{ maxLength: 2000 }} />
@@ -262,7 +284,7 @@ function BeneficiaryRegistrationPage() {
               </Grid>
               <Grid item xs={12}>
                 <Button type="submit" variant="contained" size="large" fullWidth
-                  disabled={saving || !documentsConsent || receivesBenefit === null}>
+                  disabled={saving || !documentsConsent || receivesBenefit === null || (isProject && !referrerName.trim())}>
                   {saving ? 'Enviando...' : 'Enviar cadastro'}
                 </Button>
               </Grid>

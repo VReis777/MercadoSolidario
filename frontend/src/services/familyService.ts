@@ -18,6 +18,14 @@ export interface Family {
   previousBeneficiary?: boolean
   previousBeneficiaryYears?: string
   previousBeneficiaryNotes?: string
+  hasChildren?: boolean
+  childrenAges?: string
+  hasElderly?: boolean
+  elderlyAges?: string
+  receivesBenefit?: boolean
+  benefitDetails?: string
+  documentsConsent?: boolean
+  registrationChannel?: string
   status: string
   createdAt: string
   updatedAt: string
