@@ -500,7 +500,7 @@ function ProjectRegistrationPage() {
               </Grid>
               <Box sx={{ mb: 3, p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 2 }}>
                 <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadTemplate}
-                  disabled={downloading || !projectReady}>
+                  disabled={downloading}>
                   {downloading ? 'Baixando...' : '1. Baixar planilha modelo (Excel)'}
                 </Button>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
