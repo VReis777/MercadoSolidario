@@ -26,6 +26,7 @@ export interface Family {
   benefitDetails?: string
   documentsConsent?: boolean
   registrationChannel?: string
+  referralCoordinator?: string
   status: string
   createdAt: string
   updatedAt: string

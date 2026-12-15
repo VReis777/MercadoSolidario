@@ -81,5 +81,8 @@ public class FamilyCreateRequest {
     @Size(max = 20, message = "Canal de cadastro inválido")
     private String registrationChannel;
 
+    @Size(max = 255, message = "Responsável pelo projeto deve ter no máximo 255 caracteres")
+    private String referralCoordinator;
+
     private List<FamilyMemberRequest> members;
 }

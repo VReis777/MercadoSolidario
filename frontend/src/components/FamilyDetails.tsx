@@ -304,6 +304,12 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
                 <DetailLabel>Indicado por:</DetailLabel>
                 <Typography fontWeight={500}>{family?.referrerName || '-'}</Typography>
               </DetailRow>
+              {family?.referralCoordinator && (
+                <DetailRow>
+                  <DetailLabel>Responsável pelo projeto:</DetailLabel>
+                  <Typography fontWeight={500}>{family.referralCoordinator}</Typography>
+                </DetailRow>
+              )}
               <DetailRow>
                 <DetailLabel>Crianças:</DetailLabel>
                 <Typography fontWeight={500}>

@@ -6,21 +6,28 @@ import com.mercadosolidario.dto.donation.DonationPledgeResponse;
 import com.mercadosolidario.dto.donation.PublicPixInfoResponse;
 import com.mercadosolidario.dto.family.FamilyCreateRequest;
 import com.mercadosolidario.dto.family.FamilyResponse;
+import com.mercadosolidario.dto.family.ProjectImportResult;
 import com.mercadosolidario.dto.publicrequest.CompanyContactRequest;
 import com.mercadosolidario.dto.publicrequest.SiteInfoResponse;
 import com.mercadosolidario.service.DonationGoalService;
 import com.mercadosolidario.service.DonationService;
 import com.mercadosolidario.service.FamilyService;
+import com.mercadosolidario.service.ProjectRegistrationService;
 import com.mercadosolidario.service.PublicCompanyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -34,6 +41,7 @@ public class PublicDonationController {
     private final DonationGoalService donationGoalService;
     private final FamilyService familyService;
     private final PublicCompanyService companyService;
+    private final ProjectRegistrationService projectRegistrationService;
 
     @GetMapping("/donations/pix-info")
     public PublicPixInfoResponse pixInfo() {
@@ -81,5 +89,23 @@ public class PublicDonationController {
                 "registered", true,
                 "familyId", created.getId(),
                 "message", "Cadastro recebido. Suas informações foram registradas e serão analisadas pela nossa equipe.");
+    }
+
+    @GetMapping("/beneficiaries/project-template")
+    public ResponseEntity<byte[]> projectTemplate() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"modelo-cadastro-projeto.xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(projectRegistrationService.buildTemplate());
+    }
+
+    @PostMapping(value = "/beneficiaries/project-import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProjectImportResult importProjectBeneficiaries(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("coordinatorName") String coordinatorName,
+            @RequestParam("projectName") String projectName) {
+        return projectRegistrationService.importSheet(file, coordinatorName, projectName);
     }
 }

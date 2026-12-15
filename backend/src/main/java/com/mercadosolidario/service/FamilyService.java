@@ -78,6 +78,8 @@ public class FamilyService {
             throw new IllegalArgumentException("Informe qual projeto ou pessoa te indicou");
         }
         family.setRegistrationChannel(channel);
+        family.setReferralCoordinator(request.getReferralCoordinator() != null && !request.getReferralCoordinator().isBlank()
+            ? request.getReferralCoordinator().trim() : null);
         family.setStatus(FamilyStatus.CADASTRADA);
 
         // Calculate dependents
@@ -262,6 +264,7 @@ public class FamilyService {
             .benefitDetails(family.getBenefitDetails())
             .documentsConsent(family.getDocumentsConsent())
             .registrationChannel(family.getRegistrationChannel())
+            .referralCoordinator(family.getReferralCoordinator())
             .previousBeneficiary(family.getPreviousBeneficiary())
             .previousBeneficiaryYears(family.getPreviousBeneficiaryYears())
             .previousBeneficiaryNotes(family.getPreviousBeneficiaryNotes())

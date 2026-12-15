@@ -19,6 +19,7 @@ import RunKitScanPage from './pages/RunKitScanPage'
 import RunTimingPage from './pages/RunTimingPage'
 import ColocadosPage from './pages/ColocadosPage'
 import BeneficiaryRegistrationPage from './pages/BeneficiaryRegistrationPage'
+import ProjectRegistrationPage from './pages/ProjectRegistrationPage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import FamiliesPage from './pages/FamiliesPage'
@@ -120,6 +121,7 @@ function AppContent() {
         <Route path="/donate" element={<Navigate to="/doacao" replace />} />
         <Route path="/doacao" element={<PublicDonationPage />} />
         <Route path="/cadastro-beneficiado" element={<BeneficiaryRegistrationPage />} />
+        <Route path="/cadastro-beneficiado/projeto" element={<ProjectRegistrationPage />} />
         <Route path="/cadastro-beneficiado/:channel" element={<BeneficiaryRegistrationPage />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />
         <Route path="/conecta" element={<WhatsAppConnectPage />} />

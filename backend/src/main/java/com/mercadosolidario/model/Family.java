@@ -96,6 +96,9 @@ public class Family {
     @Column(name = "registration_channel", length = 20)
     private String registrationChannel;
 
+    @Column(name = "referral_coordinator", length = 255)
+    private String referralCoordinator;
+
     @Column(name = "previous_beneficiary")
     private Boolean previousBeneficiary = false;
 
