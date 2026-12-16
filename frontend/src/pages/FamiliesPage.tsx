@@ -45,6 +45,7 @@ import {
   Upload as UploadIcon,
   History as HistoryIcon,
   FilterList as FilterListIcon,
+  Download as DownloadIcon,
 } from '@mui/icons-material'
 import familyService from '../services/familyService'
 import { Family } from '../types/family'
@@ -98,6 +99,7 @@ function FamiliesPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [showPreviousBeneficiaries, setShowPreviousBeneficiaries] = useState(false)
 
   useEffect(() => {
@@ -151,6 +153,26 @@ function FamiliesPage() {
     )) return false
     return true
   })
+
+  const handleExport = async () => {
+    setExporting(true)
+    setError('')
+    try {
+      const blob = await familyService.exportWorkbook()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `familias-${new Date().toISOString().slice(0, 10)}.xlsx`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Não foi possível exportar a planilha.'))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const handleSearch = () => {
     setPage(0)
@@ -247,6 +269,11 @@ function FamiliesPage() {
           </IconButton>
           <Typography variant="h6" sx={{ flexGrow: 1 }}>Famílias</Typography>
           <ThemeToggle />
+          {canEdit() && (
+            <Button color="inherit" startIcon={<DownloadIcon />} onClick={handleExport} disabled={exporting} sx={{ mr: 1 }}>
+              {exporting ? 'Exportando…' : 'Excel'}
+            </Button>
+          )}
           {canEdit() && (
             <Button color="inherit" startIcon={<UploadIcon />} onClick={() => setImportOpen(true)} sx={{ mr: 1 }}>
               Importar

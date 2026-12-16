@@ -11,6 +11,7 @@ import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrSendItem;
 import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrSendRequest;
 import com.mercadosolidario.service.BenefitQrService;
 import com.mercadosolidario.service.DistributionService;
+import com.mercadosolidario.service.FamilyExportService;
 import com.mercadosolidario.service.FamilyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class FamilyController {
     private final FamilyService familyService;
     private final DistributionService distributionService;
     private final BenefitQrService benefitQrService;
+    private final FamilyExportService familyExportService;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
@@ -53,6 +55,16 @@ public class FamilyController {
 
         Page<FamilyResponse> response = familyService.search(request, pageable);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/export")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<byte[]> export() {
+        byte[] data = familyExportService.exportWorkbook();
+        return ResponseEntity.ok()
+            .header("Content-Disposition", "attachment; filename=\"familias.xlsx\"")
+            .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            .body(data);
     }
 
     @GetMapping("/referral-projects")
