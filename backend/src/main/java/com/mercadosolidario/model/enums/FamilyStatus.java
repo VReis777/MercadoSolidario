@@ -5,6 +5,7 @@ public enum FamilyStatus {
     EM_ANALISE,
     APROVADA,
     CONTEMPLADA,
+    EM_ATENDIMENTO,
     ATENDIDA,
     INATIVA,
     CANCELADA

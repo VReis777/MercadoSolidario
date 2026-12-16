@@ -68,6 +68,24 @@ public class FamilyController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/benefit-lookup/{code}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<FamilyResponse> benefitLookup(@PathVariable String code) {
+        return ResponseEntity.ok(familyService.findByBenefitCode(code));
+    }
+
+    @PostMapping("/{id}/benefit-checkin")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<FamilyResponse> benefitCheckin(@PathVariable Long id) {
+        return ResponseEntity.ok(familyService.benefitCheckin(id));
+    }
+
+    @PostMapping("/{id}/benefit-complete")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<FamilyResponse> benefitComplete(@PathVariable Long id) {
+        return ResponseEntity.ok(familyService.benefitComplete(id));
+    }
+
     @GetMapping("/{id}/benefit-qr")
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
     public ResponseEntity<BenefitQrResponse> benefitQr(@PathVariable Long id) {

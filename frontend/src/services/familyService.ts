@@ -171,6 +171,21 @@ const familyService = {
     return response.data
   },
 
+  lookupByBenefitCode: async (code: string): Promise<Family> => {
+    const response = await api.get<Family>(`/families/benefit-lookup/${encodeURIComponent(code)}`)
+    return response.data
+  },
+
+  benefitCheckin: async (id: number): Promise<Family> => {
+    const response = await api.post<Family>(`/families/${id}/benefit-checkin`)
+    return response.data
+  },
+
+  benefitComplete: async (id: number): Promise<Family> => {
+    const response = await api.post<Family>(`/families/${id}/benefit-complete`)
+    return response.data
+  },
+
   verifyBenefitCode: async (code: string): Promise<BenefitVerifyResponse> => {
     const response = await api.get<BenefitVerifyResponse>(`/public/benefit-verify/${encodeURIComponent(code)}`)
     return response.data

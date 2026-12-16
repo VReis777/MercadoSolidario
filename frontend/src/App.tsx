@@ -14,6 +14,7 @@ import RumPage from './pages/RumPage'
 import Percurso7kmPage from './pages/Percurso7kmPage'
 import RunVerifyPage from './pages/RunVerifyPage'
 import BenefitVerifyPage from './pages/BenefitVerifyPage'
+import BenefitScanPage from './pages/BenefitScanPage'
 import RunPaymentReturnPage from './pages/RunPaymentReturnPage'
 import RunRegistrationsPage from './pages/RunRegistrationsPage'
 import RunKitScanPage from './pages/RunKitScanPage'
@@ -103,6 +104,7 @@ function AppContent() {
     { legacy: '/settings', path: '/configuracoes', element: <SettingsPage />, roles: ['ROLE_ADMIN'] },
     { legacy: '/run-registrations', path: '/inscritosrum', element: <RunRegistrationsPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'] },
     { legacy: '/run-verify', path: '/verificar-rum', element: <RunKitScanPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
+    { legacy: '/benefit-scan', path: '/verificar-familia', element: <BenefitScanPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/run-timing', path: '/cronometro', element: <RunTimingPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/run-timing', path: '/cronometro/:modality', element: <RunTimingPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/admin/users', path: '/admin/usuarios', element: <UserManagementPage />, roles: ['ROLE_ADMIN'] },

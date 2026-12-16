@@ -90,6 +90,7 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
     EM_ANALISE: '#FF9800',
     APROVADA: '#4CAF50',
     CONTEMPLADA: '#9C27B0',
+    EM_ATENDIMENTO: '#2196F3',
     ATENDIDA: '#00BCD4',
     INATIVA: '#9E9E9E',
     CANCELADA: '#F44336',
@@ -561,7 +562,8 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
                   <MenuItem value="EM_ANALISE">Em Análise</MenuItem>
                   <MenuItem value="APROVADA">Aprovada</MenuItem>
                   <MenuItem value="CONTEMPLADA">Contemplada</MenuItem>
-                  <MenuItem value="ATENDIDA">Atendida</MenuItem>
+                  <MenuItem value="EM_ATENDIMENTO">Em Atendimento</MenuItem>
+                  <MenuItem value="ATENDIDA">Beneficiada</MenuItem>
                   <MenuItem value="INATIVA">Inativa</MenuItem>
                   <MenuItem value="CANCELADA">Cancelada</MenuItem>
                 </Select>

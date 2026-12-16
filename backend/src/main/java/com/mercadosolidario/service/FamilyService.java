@@ -199,6 +199,51 @@ public class FamilyService {
         return mapToResponse(family);
     }
 
+    /** Lookup por código de benefício para a equipe (scanner de QR). */
+    @Transactional(readOnly = true)
+    public FamilyResponse findByBenefitCode(String code) {
+        if (code == null || code.isBlank()) {
+            throw new ResourceNotFoundException("Código de benefício não informado");
+        }
+        Family family = familyRepository.findByBenefitCode(code.trim())
+            .orElseThrow(() -> new ResourceNotFoundException("QR Code de benefício não encontrado"));
+        return mapToResponse(family);
+    }
+
+    /** Estágio 1 do atendimento: check-in quando a família contemplada chega. */
+    @Transactional
+    public FamilyResponse benefitCheckin(Long id) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        if (family.getBenefitCode() == null || family.getBenefitCode().isBlank()) {
+            throw new IllegalArgumentException("Esta família não tem QR Code de beneficiado gerado.");
+        }
+        FamilyStatus status = family.getStatus();
+        if (status != FamilyStatus.CONTEMPLADA && status != FamilyStatus.APROVADA) {
+            throw new IllegalArgumentException(
+                "Check-in só pode ser registrado para família aprovada/contemplada (status atual: "
+                    + status + ")");
+        }
+        return updateStatus(id, FamilyStatus.EM_ATENDIMENTO);
+    }
+
+    /** Estágio 2: atendimento concluído — família marcada como beneficiada. */
+    @Transactional
+    public FamilyResponse benefitComplete(Long id) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        if (family.getBenefitCode() == null || family.getBenefitCode().isBlank()) {
+            throw new IllegalArgumentException("Esta família não tem QR Code de beneficiado gerado.");
+        }
+        FamilyStatus status = family.getStatus();
+        if (status != FamilyStatus.EM_ATENDIMENTO && status != FamilyStatus.CONTEMPLADA) {
+            throw new IllegalArgumentException(
+                "Só é possível concluir o atendimento de família em atendimento/contemplada (status atual: "
+                    + status + ")");
+        }
+        return updateStatus(id, FamilyStatus.ATENDIDA);
+    }
+
     @Transactional
     public FamilyResponse updateStatus(Long id, FamilyStatus newStatus) {
         Family family = familyRepository.findById(id)
@@ -233,9 +278,12 @@ public class FamilyService {
             case EM_ANALISE:
                 return to == FamilyStatus.APROVADA || to == FamilyStatus.CANCELADA;
             case APROVADA:
-                return to == FamilyStatus.CONTEMPLADA || to == FamilyStatus.INATIVA;
+                return to == FamilyStatus.CONTEMPLADA || to == FamilyStatus.EM_ATENDIMENTO
+                    || to == FamilyStatus.INATIVA;
             case CONTEMPLADA:
-                return to == FamilyStatus.ATENDIDA;
+                return to == FamilyStatus.EM_ATENDIMENTO || to == FamilyStatus.ATENDIDA;
+            case EM_ATENDIMENTO:
+                return to == FamilyStatus.ATENDIDA || to == FamilyStatus.CONTEMPLADA;
             case ATENDIDA:
                 return false; // Final state
             case INATIVA:

@@ -199,6 +199,7 @@ function FamiliesPage() {
       case 'EM_ANALISE': return 'warning'
       case 'APROVADA': return 'info'
       case 'CONTEMPLADA': return 'primary'
+      case 'EM_ATENDIMENTO': return 'info'
       case 'ATENDIDA': return 'success'
       case 'INATIVA': return 'secondary'
       case 'CANCELADA': return 'error'
@@ -211,6 +212,13 @@ function FamiliesPage() {
       style: 'currency',
       currency: 'BRL',
     }).format(value)
+  }
+
+  const channelLabel = (family: Family) => {
+    if (family.registrationChannel === 'INSTAGRAM') return 'Instagram'
+    if (family.registrationChannel === 'PROJETO') return 'Projeto'
+    if (family.registrationChannel === 'SITE') return 'Site'
+    return family.registrationChannel || '-'
   }
 
   const familyActions = (family: Family) => (
@@ -291,7 +299,8 @@ function FamiliesPage() {
                   <MenuItem value="EM_ANALISE">Em Análise</MenuItem>
                   <MenuItem value="APROVADA">Aprovada</MenuItem>
                   <MenuItem value="CONTEMPLADA">Contemplada</MenuItem>
-                  <MenuItem value="ATENDIDA">Atendida</MenuItem>
+                  <MenuItem value="EM_ATENDIMENTO">Em Atendimento</MenuItem>
+                  <MenuItem value="ATENDIDA">Beneficiada</MenuItem>
                   <MenuItem value="INATIVA">Inativa</MenuItem>
                   <MenuItem value="CANCELADA">Cancelada</MenuItem>
                 </Select>
@@ -348,7 +357,11 @@ function FamiliesPage() {
                       <Chip label={family.status.replace('_', ' ')} color={getStatusColor(family.status)} size="small" />
                     </Box>
                     <Typography variant="body2">CPF: {maskCpf(family.cpf)}</Typography>
+                    <Typography variant="body2">{family.phone || 'Sem telefone'}</Typography>
                     <Typography variant="body2">{family.householdSize} pessoas · {formatCurrency(family.totalIncome)}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {channelLabel(family)}{family.referrerName ? ` · ${family.referrerName}` : ''}
+                    </Typography>
                     {familyActions(family)}
                   </CardContent>
                 </Card>
@@ -357,15 +370,18 @@ function FamiliesPage() {
           </Grid>
         ) : (
           <Paper>
-            <TableContainer>
-              <Table>
+            <TableContainer sx={{ overflowX: 'auto' }}>
+              <Table sx={{ minWidth: 1100 }}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Responsável</TableCell>
                     <TableCell>CPF</TableCell>
+                    <TableCell>Telefone</TableCell>
                     <TableCell>Pessoas</TableCell>
                     <TableCell>Renda</TableCell>
-                    <TableCell>Origem</TableCell>
+                    <TableCell>Canal</TableCell>
+                    <TableCell>Indicação / Projeto</TableCell>
+                    <TableCell>Motivo</TableCell>
                     <TableCell>Status</TableCell>
                     <TableCell align="right">Ações</TableCell>
                   </TableRow>
@@ -382,9 +398,12 @@ function FamiliesPage() {
                         )}
                       </TableCell>
                       <TableCell>{maskCpf(family.cpf)}</TableCell>
+                      <TableCell>{family.phone || '-'}</TableCell>
                       <TableCell>{family.householdSize}</TableCell>
                       <TableCell>{formatCurrency(family.totalIncome)}</TableCell>
-                      <TableCell>{family.origin.replace('_', ' ')}</TableCell>
+                      <TableCell>{channelLabel(family)}</TableCell>
+                      <TableCell>{family.referrerName || '-'}</TableCell>
+                      <TableCell>{family.requestReason?.replace(/_/g, ' ') || '-'}</TableCell>
                       <TableCell>
                         <Chip
                           label={family.status.replace('_', ' ')}
