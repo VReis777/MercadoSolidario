@@ -65,6 +65,7 @@ interface ManualEntry {
   responsibleName: string
   cpf: string
   phone: string
+  email: string
   address: string
   spouseName: string
   householdSize: string
@@ -87,7 +88,7 @@ interface ManualEntry {
 }
 
 const emptyEntry = (): ManualEntry => ({
-  responsibleName: '', cpf: '', phone: '', address: '', spouseName: '',
+  responsibleName: '', cpf: '', phone: '', email: '', address: '', spouseName: '',
   householdSize: '', totalIncome: '', paysRent: false, rentValue: '',
   hasDisabled: false, disabledCount: '', requestReason: '',
   hasChildren: false, childrenAges: '', hasElderly: false, elderlyAges: '',
@@ -95,17 +96,25 @@ const emptyEntry = (): ManualEntry => ({
   indicador: '', projeto: '',
 })
 
+// Aceita "1.621,00", "1621,00", "1621.00" e "1621"
+const parseMoneyBR = (value: string): number => {
+  const v = value.trim()
+  const normalized = v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v
+  return Number(normalized)
+}
+
 function entryPayload(entry: ManualEntry) {
   return {
     responsibleName: entry.responsibleName.trim(),
     cpf: normalizeCpf(entry.cpf),
     phone: entry.phone.trim(),
+    email: entry.email.trim() || undefined,
     address: entry.address.trim(),
     spouseName: entry.spouseName.trim() || undefined,
     householdSize: Number(entry.householdSize),
-    totalIncome: Number(entry.totalIncome.replace(',', '.')),
+    totalIncome: parseMoneyBR(entry.totalIncome),
     paysRent: entry.paysRent,
-    rentValue: entry.paysRent && entry.rentValue.trim() ? Number(entry.rentValue.replace(',', '.')) : undefined,
+    rentValue: entry.paysRent && entry.rentValue.trim() ? parseMoneyBR(entry.rentValue) : undefined,
     disabledCount: entry.hasDisabled ? Number(entry.disabledCount || 0) : 0,
     requestReason: entry.requestReason,
     origin: 'INDICACAO',
@@ -130,7 +139,7 @@ function validateEntry(entry: ManualEntry): string[] {
   if (!entry.phone.trim()) missing.push('telefone')
   if (!entry.address.trim()) missing.push('endereço')
   if (!entry.householdSize || Number(entry.householdSize) < 1) missing.push('pessoas na família')
-  if (entry.totalIncome.trim() === '' || Number.isNaN(Number(entry.totalIncome.replace(',', '.')))) missing.push('renda familiar')
+  if (entry.totalIncome.trim() === '' || Number.isNaN(parseMoneyBR(entry.totalIncome))) missing.push('renda familiar')
   if (!entry.requestReason) missing.push('maior necessidade')
   if (entry.hasChildren && !entry.childrenAges.trim()) missing.push('idade das crianças')
   if (entry.hasElderly && !entry.elderlyAges.trim()) missing.push('idade dos idosos')
@@ -162,6 +171,11 @@ function ManualEntryForm({ entry, onChange }: { entry: ManualEntry; onChange: (e
           placeholder="(24) 99999-0000" />
       </Grid>
       <Grid item xs={12} sm={6}>
+        <TextField fullWidth label="E-mail (opcional)" type="email" value={entry.email}
+          onChange={(e) => set('email', e.target.value)} inputProps={{ maxLength: 255 }}
+          placeholder="nome@exemplo.com" />
+      </Grid>
+      <Grid item xs={12} sm={6}>
         <TextField fullWidth label="Cônjuge (se houver)" value={entry.spouseName}
           onChange={(e) => set('spouseName', e.target.value)} inputProps={{ maxLength: 255 }} />
       </Grid>
@@ -186,18 +200,18 @@ function ManualEntryForm({ entry, onChange }: { entry: ManualEntry; onChange: (e
           helperText="Total de pessoas que moram com você" inputProps={{ min: 1, step: 1 }} />
       </Grid>
       <Grid item xs={12} sm={4}>
-        <TextField required fullWidth type="number" label="Renda familiar (R$)" value={entry.totalIncome}
+        <TextField required fullWidth type="text" inputMode="decimal" label="Renda familiar (R$)" value={entry.totalIncome}
           onChange={(e) => set('totalIncome', e.target.value)}
-          helperText="Se não tiver renda, informe 0" inputProps={{ min: 0, step: '0.01' }} />
+          helperText="Use vírgula para centavos, ex.: 1.500,00. Se não tiver renda, informe 0" />
       </Grid>
       <Grid item xs={12} sm={4}>
         <FormControlLabel
           control={<Switch checked={entry.paysRent} onChange={(e) => set('paysRent', e.target.checked)} />}
           label="Paga aluguel?" sx={{ mt: 1 }} />
         {entry.paysRent && (
-          <TextField fullWidth type="number" label="Valor do aluguel (R$, opcional)" value={entry.rentValue}
+          <TextField fullWidth type="text" inputMode="decimal" label="Valor do aluguel (R$, opcional)" value={entry.rentValue}
             onChange={(e) => set('rentValue', e.target.value)}
-            helperText="Se não souber informar, deixe em branco" inputProps={{ min: 0, step: '0.01' }} sx={{ mt: 1 }} />
+            helperText="Use vírgula para centavos. Se não souber informar, deixe em branco" sx={{ mt: 1 }} />
         )}
       </Grid>
       <Grid item xs={12} sm={4}>

@@ -173,14 +173,22 @@ async function tick() {
   if (!connected || !sock) return;
   try {
     const { rows } = await pool.query(
-      `SELECT id, phone, jid, message, attempts FROM wa_outbox
+      `SELECT id, phone, jid, message, media, attempts FROM wa_outbox
        WHERE status = 'PENDING' AND scheduled_for <= now()
        ORDER BY id LIMIT 1`
     );
     if (!rows.length) return;
     const job = rows[0];
     try {
-      await sock.sendMessage(job.jid, { text: job.message });
+      if (job.media) {
+        // media = PNG em base64 (ex.: QR Code de beneficiado) — vai como legenda
+        await sock.sendMessage(job.jid, {
+          image: Buffer.from(job.media, 'base64'),
+          caption: job.message,
+        });
+      } else {
+        await sock.sendMessage(job.jid, { text: job.message });
+      }
       await pool.query(
         `UPDATE wa_outbox SET status='SENT', sent_at=now(), attempts=attempts+1, last_error=NULL WHERE id=$1`,
         [job.id]

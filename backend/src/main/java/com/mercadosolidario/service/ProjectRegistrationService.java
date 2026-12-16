@@ -49,6 +49,7 @@ public class ProjectRegistrationService {
         COLUMNS.put("NOME COMPLETO", "Nome completo");
         COLUMNS.put("CPF", "CPF");
         COLUMNS.put("TELEFONE", "Telefone");
+        COLUMNS.put("EMAIL", "E-mail (opcional)");
         COLUMNS.put("ENDERECO", "Endereço");
         COLUMNS.put("CONJUGE", "Cônjuge");
         COLUMNS.put("PESSOAS NA FAMILIA", "Pessoas na família");
@@ -118,6 +119,7 @@ public class ProjectRegistrationService {
                 "Responda SIM ou NÃO nas colunas de pergunta (aluguel, criança, idoso, deficiência/neurodivergência, benefício, ciência).",
                 "Se marcar SIM em 'Tem criança?', 'Tem idoso?', 'deficiência/neurodivergência' ou 'Recebe benefício?', o campo de detalhe correspondente é obrigatório.",
                 "CPF: escreva os 11 dígitos; o formato 000.000.000-00 também é aceito.",
+                "E-mail é opcional; quando informado, é usado para enviar o QR Code de beneficiado.",
                 "Renda familiar e valor do aluguel: use vírgula para centavos (ex.: 1.500,00) ou apenas números.",
                 "'Estou ciente e autorizo a verificação?' deve ser SIM em todas as linhas — ao preencher, a pessoa declara que os dados são verdadeiros e autoriza a verificação de documentos.",
                 "Maior necessidade: escolha uma das opções — Desemprego, Baixa renda, Emergência financeira, Doença na família, Perda de renda, Situação habitacional, Família numerosa, Outro.",
@@ -268,6 +270,10 @@ public class ProjectRegistrationService {
         if (phone == null) {
             m.add(c.getOrDefault("TELEFONE", "").isBlank() ? "Telefone é obrigatório." : "Telefone inválido.");
         }
+        String email = blankToNull(c.getOrDefault("EMAIL", ""));
+        if (email != null && (email.length() > 255 || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))) {
+            m.add("E-mail inválido.");
+        }
         if (truncate(c.getOrDefault("ENDERECO", ""), 500) == null) {
             m.add("Endereço é obrigatório.");
         }
@@ -375,6 +381,7 @@ public class ProjectRegistrationService {
             .responsibleName(row.name())
             .cpf(row.cpf())
             .phone(phoneOrNull(c.getOrDefault("TELEFONE", "")))
+            .email(blankToNull(c.getOrDefault("EMAIL", "")))
             .address(truncate(c.getOrDefault("ENDERECO", ""), 500))
             .spouseName(blankToNull(c.getOrDefault("CONJUGE", "")))
             .householdSize(parseInt(c.getOrDefault("PESSOAS NA FAMILIA", "")))

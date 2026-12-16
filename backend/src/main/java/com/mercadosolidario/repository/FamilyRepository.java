@@ -65,4 +65,8 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
     @Query("SELECT DISTINCT f.referrerName FROM Family f "
         + "WHERE f.registrationChannel = 'PROJETO' AND f.referrerName IS NOT NULL ORDER BY f.referrerName")
     List<String> findDistinctProjectNames();
+
+    Optional<Family> findByBenefitCode(String benefitCode);
+
+    boolean existsByBenefitCode(String benefitCode);
 }

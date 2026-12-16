@@ -37,12 +37,20 @@ const needOptions = [
 
 const normalizeCpf = (value: string) => value.replace(/\D/g, '').slice(0, 11)
 
+// Aceita "1.621,00", "1621,00", "1621.00" e "1621"
+const parseMoneyBR = (value: string): number => {
+  const v = value.trim()
+  const normalized = v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v
+  return Number(normalized)
+}
+
 function BeneficiaryRegistrationPage() {
   const { channel } = useParams()
   const [knownVia, setKnownVia] = useState<'internet' | 'instagram'>(channel === 'instagram' ? 'instagram' : 'internet')
   const [responsibleName, setResponsibleName] = useState('')
   const [cpf, setCpf] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [address, setAddress] = useState('')
   const [spouseName, setSpouseName] = useState('')
   const [householdSize, setHouseholdSize] = useState('')
@@ -73,12 +81,13 @@ function BeneficiaryRegistrationPage() {
         responsibleName: responsibleName.trim(),
         cpf: normalizeCpf(cpf),
         phone: phone.trim(),
+        email: email.trim() || undefined,
         address: address.trim(),
         spouseName: spouseName.trim() || undefined,
         householdSize: Number(householdSize),
-        totalIncome: Number(totalIncome.replace(',', '.')),
+        totalIncome: parseMoneyBR(totalIncome),
         paysRent,
-        rentValue: paysRent && rentValue.trim() ? Number(rentValue.replace(',', '.')) : undefined,
+        rentValue: paysRent && rentValue.trim() ? parseMoneyBR(rentValue) : undefined,
         disabledCount: hasDisabled ? Number(disabledCount || 0) : 0,
         requestReason,
         origin: 'CADASTRO_PROPRIO',
@@ -152,6 +161,11 @@ function BeneficiaryRegistrationPage() {
                   placeholder="(24) 99999-0000" />
               </Grid>
               <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="E-mail (opcional)" type="email" value={email}
+                  onChange={(e) => setEmail(e.target.value)} inputProps={{ maxLength: 255 }}
+                  placeholder="nome@exemplo.com" />
+              </Grid>
+              <Grid item xs={12} sm={6}>
                 <TextField fullWidth label="Cônjuge (se houver)" value={spouseName}
                   onChange={(e) => setSpouseName(e.target.value)} inputProps={{ maxLength: 255 }} />
               </Grid>
@@ -166,18 +180,18 @@ function BeneficiaryRegistrationPage() {
                   helperText="Total de pessoas que moram com você" inputProps={{ min: 1, step: 1 }} />
               </Grid>
               <Grid item xs={12} sm={4}>
-                <TextField required fullWidth type="number" label="Renda familiar (R$)" value={totalIncome}
+                <TextField required fullWidth type="text" inputMode="decimal" label="Renda familiar (R$)" value={totalIncome}
                   onChange={(e) => setTotalIncome(e.target.value)}
-                  helperText="Se não tiver renda, informe 0" inputProps={{ min: 0, step: '0.01' }} />
+                  helperText="Use vírgula para centavos, ex.: 1.500,00. Se não tiver renda, informe 0" />
               </Grid>
               <Grid item xs={12} sm={4}>
                 <FormControlLabel
                   control={<Switch checked={paysRent} onChange={(e) => setPaysRent(e.target.checked)} />}
                   label="Paga aluguel?" sx={{ mt: 1 }} />
                 {paysRent && (
-                  <TextField fullWidth type="number" label="Valor do aluguel (R$, opcional)" value={rentValue}
+                  <TextField fullWidth type="text" inputMode="decimal" label="Valor do aluguel (R$, opcional)" value={rentValue}
                     onChange={(e) => setRentValue(e.target.value)}
-                    helperText="Se não souber informar, deixe em branco" inputProps={{ min: 0, step: '0.01' }}
+                    helperText="Use vírgula para centavos. Se não souber informar, deixe em branco"
                     sx={{ mt: 1 }} />
                 )}
               </Grid>

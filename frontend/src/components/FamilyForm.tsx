@@ -39,6 +39,7 @@ interface FormData {
   cpf: string
   spouseName: string
   phone: string
+  email: string
   address: string
   householdSize: number
   totalIncome: string
@@ -57,6 +58,7 @@ const initialFormData: FormData = {
   cpf: '',
   spouseName: '',
   phone: '',
+  email: '',
   address: '',
   householdSize: 1,
   totalIncome: '',
@@ -84,11 +86,12 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
         cpf: family.cpf || '',
         spouseName: family.spouseName || '',
         phone: family.phone || '',
+        email: family.email || '',
         address: family.address || '',
         householdSize: family.householdSize || 1,
-        totalIncome: family.totalIncome?.toString() || '',
+        totalIncome: formatMoneyBR(family.totalIncome),
         paysRent: Boolean(family.paysRent),
-        rentValue: family.rentValue?.toString() || '',
+        rentValue: formatMoneyBR(family.rentValue),
         hasDisabled: (family.disabledCount || 0) > 0,
         disabledCount: family.disabledCount?.toString() || '',
         requestReason: family.requestReason || '',
@@ -142,8 +145,13 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
       newErrors.householdSize = 'A quantidade de pessoas deve ser pelo menos 1'
     }
 
-    if (!formData.totalIncome || parseFloat(formData.totalIncome) < 0) {
-      newErrors.totalIncome = 'Informe uma renda válida'
+    const income = parseMoneyBR(formData.totalIncome)
+    if (income === null || income < 0) {
+      newErrors.totalIncome = 'Informe uma renda válida (ex.: 1.500,00)'
+    }
+
+    if (formData.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.email.trim())) {
+      newErrors.email = 'E-mail inválido'
     }
 
     if (!formData.requestReason) {
@@ -180,6 +188,22 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
     return digit1 === parseInt(cleaned[9]) && digit2 === parseInt(cleaned[10])
   }
 
+  const formatMoneyBR = (value?: number | null): string => {
+    if (value === null || value === undefined) return ''
+    return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
+
+  // Aceita "1.621,00", "1621,00", "1621.00" e "1621"
+  const parseMoneyBR = (value: string): number | null => {
+    const v = value.trim()
+    if (!v) return null
+    const normalized = v.includes(',')
+      ? v.replace(/\./g, '').replace(',', '.')
+      : v
+    const n = Number(normalized)
+    return Number.isFinite(n) ? n : null
+  }
+
   const formatCPF = (value: string): string => {
     const cleaned = value.replace(/\D/g, '')
     return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
@@ -205,8 +229,10 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
       const payload = {
         ...formData,
         householdSize: parseInt(formData.householdSize.toString()),
-        totalIncome: parseFloat(formData.totalIncome),
-        rentValue: formData.paysRent && formData.rentValue.trim() ? parseFloat(formData.rentValue) : undefined,
+        totalIncome: parseMoneyBR(formData.totalIncome) ?? 0,
+        rentValue: formData.paysRent && formData.rentValue.trim()
+          ? (parseMoneyBR(formData.rentValue) ?? undefined)
+          : undefined,
         disabledCount: formData.hasDisabled ? parseInt(formData.disabledCount || '0') : 0,
       }
 
@@ -277,6 +303,19 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
                 placeholder="(24) 99999-0000"
               />
             </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="E-mail (opcional)"
+                type="email"
+                value={formData.email}
+                onChange={handleChange('email')}
+                error={!!errors.email}
+                helperText={errors.email || 'Usado para enviar o QR Code de beneficiado'}
+                disabled={loading}
+                placeholder="nome@exemplo.com"
+              />
+            </Grid>
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -337,13 +376,14 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
               <TextField
                 fullWidth
                 label="Renda familiar total *"
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={formData.totalIncome}
                 onChange={handleChange('totalIncome')}
                 error={!!errors.totalIncome}
-                helperText={errors.totalIncome}
+                helperText={errors.totalIncome || 'Use vírgula para centavos, ex.: 1.621,00'}
                 disabled={loading}
-                inputProps={{ min: 0, step: 0.01 }}
+                placeholder="0,00"
                 InputProps={{
                   startAdornment: <Typography variant="body2">R$</Typography>,
                 }}
@@ -394,12 +434,13 @@ function FamilyForm({ open, onClose, onSuccess, family }: FamilyFormProps) {
                 <TextField
                   fullWidth
                   label="Valor do aluguel (opcional)"
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={formData.rentValue}
                   onChange={handleChange('rentValue')}
                   disabled={loading}
-                  inputProps={{ min: 0, step: 0.01 }}
-                  helperText="Em branco, usamos a estimativa padrão por tamanho da família"
+                  placeholder="0,00"
+                  helperText="Use vírgula para centavos. Em branco, usamos a estimativa padrão por tamanho da família"
                   InputProps={{
                     startAdornment: <Typography variant="body2">R$</Typography>,
                   }}

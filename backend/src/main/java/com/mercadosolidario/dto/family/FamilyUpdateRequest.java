@@ -27,6 +27,10 @@ public class FamilyUpdateRequest {
     @Size(max = 20, message = "Telefone deve ter no máximo 20 caracteres")
     private String phone;
 
+    @Email(message = "E-mail inválido")
+    @Size(max = 255, message = "E-mail deve ter no máximo 255 caracteres")
+    private String email;
+
     @Size(max = 500, message = "Endereço deve ter no máximo 500 caracteres")
     private String address;
 

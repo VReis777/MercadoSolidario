@@ -158,6 +158,7 @@ public class FamilyService {
         family.setResponsibleName(request.getResponsibleName());
         family.setSpouseName(request.getSpouseName());
         family.setPhone(request.getPhone());
+        family.setEmail(request.getEmail());
         family.setAddress(request.getAddress());
         family.setHouseholdSize(request.getHouseholdSize());
         family.setTotalIncome(request.getTotalIncome());
@@ -253,6 +254,7 @@ public class FamilyService {
             .cpf(CpfValidator.format(family.getCpf()))
             .spouseName(family.getSpouseName())
             .phone(family.getPhone())
+            .email(family.getEmail())
             .address(family.getAddress())
             .dependents(family.getDependents())
             .householdSize(family.getHouseholdSize())
@@ -273,6 +275,8 @@ public class FamilyService {
             .documentsConsent(family.getDocumentsConsent())
             .registrationChannel(family.getRegistrationChannel())
             .referralCoordinator(family.getReferralCoordinator())
+            .benefitCode(family.getBenefitCode())
+            .benefitCodeSentAt(family.getBenefitCodeSentAt())
             .previousBeneficiary(family.getPreviousBeneficiary())
             .previousBeneficiaryYears(family.getPreviousBeneficiaryYears())
             .previousBeneficiaryNotes(family.getPreviousBeneficiaryNotes())

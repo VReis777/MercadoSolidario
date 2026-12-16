@@ -37,6 +37,9 @@ public class Family {
     @Column(name = "phone", length = 20)
     private String phone;
 
+    @Column(name = "email", length = 255)
+    private String email;
+
     @Column(name = "address", length = 500)
     private String address;
 
@@ -98,6 +101,12 @@ public class Family {
 
     @Column(name = "referral_coordinator", length = 255)
     private String referralCoordinator;
+
+    @Column(name = "benefit_code", length = 64)
+    private String benefitCode;
+
+    @Column(name = "benefit_code_sent_at")
+    private LocalDateTime benefitCodeSentAt;
 
     @Column(name = "previous_beneficiary")
     private Boolean previousBeneficiary = false;

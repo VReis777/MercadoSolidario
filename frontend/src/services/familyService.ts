@@ -5,6 +5,8 @@ export interface Family {
   responsibleName: string
   cpf: string
   spouseName?: string
+  phone?: string
+  email?: string
   dependents: number
   householdSize: number
   totalIncome: number
@@ -27,6 +29,8 @@ export interface Family {
   documentsConsent?: boolean
   registrationChannel?: string
   referralCoordinator?: string
+  benefitCode?: string
+  benefitCodeSentAt?: string
   status: string
   createdAt: string
   updatedAt: string
@@ -48,6 +52,8 @@ export interface FamilyCreateRequest {
   responsibleName: string
   cpf: string
   spouseName?: string
+  phone?: string
+  email?: string
   householdSize: number
   totalIncome: number
   paysRent?: boolean
@@ -63,6 +69,8 @@ export interface FamilyCreateRequest {
 export interface FamilyUpdateRequest {
   responsibleName: string
   spouseName?: string
+  phone?: string
+  email?: string
   householdSize: number
   totalIncome: number
   paysRent?: boolean
@@ -102,6 +110,31 @@ export interface FamilyPageResponse {
   number: number
 }
 
+export interface BenefitQrResponse {
+  familyId: number
+  responsibleName: string
+  benefitCode: string
+  verifyUrl: string
+  qrCodeDataUri: string
+  sentAt?: string
+}
+
+export interface BenefitQrSendItem {
+  familyId: number
+  responsibleName?: string
+  whatsappQueued: boolean
+  whatsappError?: string
+  emailSent: boolean
+  emailError?: string
+}
+
+export interface BenefitVerifyResponse {
+  valid: boolean
+  firstName?: string
+  maskedCpf?: string
+  message: string
+}
+
 const familyService = {
   create: async (data: FamilyCreateRequest): Promise<Family> => {
     const response = await api.post<Family>('/families', data)
@@ -125,6 +158,21 @@ const familyService = {
 
   update: async (id: number, data: FamilyUpdateRequest): Promise<Family> => {
     const response = await api.put<Family>(`/families/${id}`, data)
+    return response.data
+  },
+
+  getBenefitQr: async (id: number): Promise<BenefitQrResponse> => {
+    const response = await api.get<BenefitQrResponse>(`/families/${id}/benefit-qr`)
+    return response.data
+  },
+
+  sendBenefitQr: async (familyIds: number[]): Promise<BenefitQrSendItem[]> => {
+    const response = await api.post<BenefitQrSendItem[]>('/families/benefit-qr/send', { familyIds })
+    return response.data
+  },
+
+  verifyBenefitCode: async (code: string): Promise<BenefitVerifyResponse> => {
+    const response = await api.get<BenefitVerifyResponse>(`/public/benefit-verify/${encodeURIComponent(code)}`)
     return response.data
   },
 

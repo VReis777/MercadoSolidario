@@ -4,6 +4,7 @@ export interface Family {
   cpf: string
   spouseName?: string
   phone?: string
+  email?: string
   address?: string
   dependents: number
   householdSize: number
@@ -27,6 +28,8 @@ export interface Family {
   documentsConsent?: boolean
   registrationChannel?: string
   referralCoordinator?: string
+  benefitCode?: string
+  benefitCodeSentAt?: string
   status: string
   createdAt: string
   updatedAt: string
@@ -49,6 +52,7 @@ export interface FamilyCreateRequest {
   cpf: string
   spouseName?: string
   phone?: string
+  email?: string
   address?: string
   householdSize: number
   totalIncome: number
@@ -74,6 +78,7 @@ export interface FamilyUpdateRequest {
   responsibleName: string
   spouseName?: string
   phone?: string
+  email?: string
   address?: string
   householdSize: number
   totalIncome: number

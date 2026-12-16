@@ -28,8 +28,10 @@ import PersonIcon from '@mui/icons-material/Person'
 import MoneyIcon from '@mui/icons-material/Money'
 import HomeIcon from '@mui/icons-material/Home'
 import DescriptionIcon from '@mui/icons-material/Description'
+import QrCodeIcon from '@mui/icons-material/QrCode'
+import SendIcon from '@mui/icons-material/Send'
 import { styled } from '@mui/material/styles'
-import familyService from '../services/familyService'
+import familyService, { BenefitQrResponse, BenefitQrSendItem } from '../services/familyService'
 import { Family, FamilyMember, FamilyMemberRequest } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
 import { maskCpf } from '../utils/cpf'
@@ -74,6 +76,11 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<FamilyMember | null>(null)
   const [feedback, setFeedback] = useState('')
+  const [benefitQr, setBenefitQr] = useState<BenefitQrResponse | null>(null)
+  const [qrLoading, setQrLoading] = useState(false)
+  const [sendingQr, setSendingQr] = useState(false)
+  const [qrError, setQrError] = useState('')
+  const [qrMessage, setQrMessage] = useState('')
 
   const canEdit = userRoles.some((role) => ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'].includes(role))
   const canSeeFullCpf = userRoles.some((role) => ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'].includes(role))
@@ -105,10 +112,51 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
   useEffect(() => {
     setStatus(family?.status || '')
     setStatusError('')
+    setBenefitQr(null)
+    setQrError('')
+    setQrMessage('')
     if (open && family?.id) {
       loadMembers()
     }
   }, [open, family?.id, family?.status])
+
+  const loadBenefitQr = async () => {
+    if (!family?.id) return
+    setQrLoading(true)
+    setQrError('')
+    try {
+      setBenefitQr(await familyService.getBenefitQr(family.id))
+    } catch (error) {
+      setQrError(getApiErrorMessage(error, 'Não foi possível gerar o QR Code.'))
+    } finally {
+      setQrLoading(false)
+    }
+  }
+
+  const sendBenefitQr = async () => {
+    if (!family?.id) return
+    setSendingQr(true)
+    setQrError('')
+    setQrMessage('')
+    try {
+      const results: BenefitQrSendItem[] = await familyService.sendBenefitQr([family.id])
+      const item = results[0]
+      if (item) {
+        const parts: string[] = []
+        parts.push(item.whatsappQueued ? 'WhatsApp na fila de envio' : `WhatsApp: ${item.whatsappError || 'não enviado'}`)
+        parts.push(item.emailSent ? 'E-mail enviado' : `E-mail: ${item.emailError || 'não enviado'}`)
+        setQrMessage(parts.join(' · '))
+        if (item.whatsappQueued || item.emailSent) {
+          setBenefitQr((prev) => prev ? { ...prev, sentAt: new Date().toISOString() } : prev)
+          onUpdated()
+        }
+      }
+    } catch (error) {
+      setQrError(getApiErrorMessage(error, 'Não foi possível enviar o QR Code.'))
+    } finally {
+      setSendingQr(false)
+    }
+  }
 
   const displayCpf = (cpf?: string) => {
     if (!cpf) return '-'
@@ -248,6 +296,10 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
                 <Typography fontWeight={500}>{family?.phone || '-'}</Typography>
               </DetailRow>
               <DetailRow>
+                <DetailLabel>E-mail:</DetailLabel>
+                <Typography fontWeight={500}>{family?.email || '-'}</Typography>
+              </DetailRow>
+              <DetailRow>
                 <DetailLabel>Endereço:</DetailLabel>
                 <Typography fontWeight={500}>{family?.address || '-'}</Typography>
               </DetailRow>
@@ -357,6 +409,69 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
               </Grid>
             )}
           </Grid>
+
+          {canEdit && (
+            <Box sx={{ mt: 3, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+                <QrCodeIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 1 }} />
+                QR Code de Beneficiado
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Gerado somente para famílias selecionadas como beneficiadas. O QR abre a página de
+                verificação no celular da família — o código vale uma vez por família.
+              </Typography>
+              {qrError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setQrError('')}>{qrError}</Alert>}
+              {qrMessage && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setQrMessage('')}>{qrMessage}</Alert>}
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                <Button
+                  variant="outlined"
+                  startIcon={qrLoading ? <CircularProgress size={18} /> : <QrCodeIcon />}
+                  onClick={loadBenefitQr}
+                  disabled={qrLoading || sendingQr}
+                >
+                  {benefitQr ? 'Recarregar QR' : 'Gerar QR Code'}
+                </Button>
+                {benefitQr && (
+                  <Button
+                    variant="contained"
+                    startIcon={sendingQr ? <CircularProgress size={18} color="inherit" /> : <SendIcon />}
+                    onClick={sendBenefitQr}
+                    disabled={sendingQr || qrLoading}
+                  >
+                    {sendingQr ? 'Enviando…' : 'Enviar por WhatsApp e e-mail'}
+                  </Button>
+                )}
+              </Box>
+              {benefitQr && (
+                <Box sx={{ mt: 2, display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                  <Box
+                    component="img"
+                    src={benefitQr.qrCodeDataUri}
+                    alt="QR Code de verificação do benefício"
+                    sx={{ width: 180, height: 180, bgcolor: '#fff', p: 1, borderRadius: 1 }}
+                  />
+                  <Box sx={{ flex: 1, minWidth: 220 }}>
+                    <Typography variant="body2" sx={{ wordBreak: 'break-all' }}>
+                      <strong>Link de verificação:</strong><br />{benefitQr.verifyUrl}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                      Código: {benefitQr.benefitCode}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {benefitQr.sentAt
+                        ? `Último envio: ${new Date(benefitQr.sentAt).toLocaleString('pt-BR')}`
+                        : 'Ainda não enviado'}
+                    </Typography>
+                    {!(family?.phone || family?.email) && (
+                      <Alert severity="warning" sx={{ mt: 1 }}>
+                        Esta família não tem telefone nem e-mail — cadastre pelo botão Editar antes de enviar.
+                      </Alert>
+                    )}
+                  </Box>
+                </Box>
+              )}
+            </Box>
+          )}
 
           <Divider sx={{ my: 3 }} />
 

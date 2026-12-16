@@ -6,6 +6,10 @@ import com.mercadosolidario.dto.family.FamilySearchRequest;
 import com.mercadosolidario.dto.family.FamilyUpdateRequest;
 import com.mercadosolidario.dto.distribution.DistributionResponse;
 import com.mercadosolidario.model.enums.FamilyStatus;
+import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrResponse;
+import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrSendItem;
+import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrSendRequest;
+import com.mercadosolidario.service.BenefitQrService;
 import com.mercadosolidario.service.DistributionService;
 import com.mercadosolidario.service.FamilyService;
 import jakarta.validation.Valid;
@@ -25,6 +29,7 @@ public class FamilyController {
 
     private final FamilyService familyService;
     private final DistributionService distributionService;
+    private final BenefitQrService benefitQrService;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
@@ -61,6 +66,19 @@ public class FamilyController {
     public ResponseEntity<FamilyResponse> findById(@PathVariable Long id) {
         FamilyResponse response = familyService.findById(id);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{id}/benefit-qr")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<BenefitQrResponse> benefitQr(@PathVariable Long id) {
+        return ResponseEntity.ok(benefitQrService.qrFor(id));
+    }
+
+    @PostMapping("/benefit-qr/send")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public ResponseEntity<java.util.List<BenefitQrSendItem>> sendBenefitQr(
+            @RequestBody BenefitQrSendRequest request) {
+        return ResponseEntity.ok(benefitQrService.send(request.familyIds()));
     }
 
     @GetMapping("/{familyId}/distributions")

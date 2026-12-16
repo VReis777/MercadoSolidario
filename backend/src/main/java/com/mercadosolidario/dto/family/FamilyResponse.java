@@ -23,6 +23,7 @@ public class FamilyResponse {
     private String cpf;
     private String spouseName;
     private String phone;
+    private String email;
     private String address;
     private Integer dependents;
     private Integer householdSize;
@@ -43,6 +44,8 @@ public class FamilyResponse {
     private Boolean documentsConsent;
     private String registrationChannel;
     private String referralCoordinator;
+    private String benefitCode;
+    private LocalDateTime benefitCodeSentAt;
     private Boolean previousBeneficiary;
     private String previousBeneficiaryYears;
     private String previousBeneficiaryNotes;
