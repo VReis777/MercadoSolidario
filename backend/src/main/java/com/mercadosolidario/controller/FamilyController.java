@@ -1,5 +1,6 @@
 package com.mercadosolidario.controller;
 
+import com.mercadosolidario.dto.family.BenefitWaiverRequest;
 import com.mercadosolidario.dto.family.FamilyCreateRequest;
 import com.mercadosolidario.dto.family.FamilyResponse;
 import com.mercadosolidario.dto.family.FamilySearchRequest;
@@ -96,6 +97,15 @@ public class FamilyController {
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
     public ResponseEntity<FamilyResponse> benefitComplete(@PathVariable Long id) {
         return ResponseEntity.ok(familyService.benefitComplete(id));
+    }
+
+    @PostMapping("/{id}/benefit-waiver")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public ResponseEntity<FamilyResponse> benefitWaiver(
+            @PathVariable Long id,
+            @RequestBody BenefitWaiverRequest request) {
+        return ResponseEntity.ok(familyService.setBenefitWaiver(
+            id, Boolean.TRUE.equals(request.waived()), request.note()));
     }
 
     @GetMapping("/{id}/benefit-qr")

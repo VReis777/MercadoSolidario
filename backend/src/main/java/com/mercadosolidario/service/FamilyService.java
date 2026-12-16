@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -244,6 +245,28 @@ public class FamilyService {
         return updateStatus(id, FamilyStatus.ATENDIDA);
     }
 
+    /** Marca/desmarca "abre mão do benefício" — família sai da disputa de contemplação. */
+    @Transactional
+    public FamilyResponse setBenefitWaiver(Long id, boolean waived, String note) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+
+        boolean wasWaived = Boolean.TRUE.equals(family.getWaivesBenefit());
+        family.setWaivesBenefit(waived);
+        if (waived) {
+            family.setWaivesBenefitNote(note == null || note.isBlank() ? null : note.trim());
+            family.setWaivesBenefitAt(LocalDateTime.now());
+        } else {
+            family.setWaivesBenefitNote(null);
+            family.setWaivesBenefitAt(null);
+        }
+        family = familyRepository.save(family);
+        if (waived != wasWaived) {
+            auditService.logFamilyUpdated(family.getId(), family.getResponsibleName());
+        }
+        return mapToResponse(family);
+    }
+
     @Transactional
     public FamilyResponse updateStatus(Long id, FamilyStatus newStatus) {
         Family family = familyRepository.findById(id)
@@ -325,6 +348,11 @@ public class FamilyService {
             .referralCoordinator(family.getReferralCoordinator())
             .benefitCode(family.getBenefitCode())
             .benefitCodeSentAt(family.getBenefitCodeSentAt())
+            .waivesBenefit(family.getWaivesBenefit())
+            .waivesBenefitNote(family.getWaivesBenefitNote())
+            .waivesBenefitAt(family.getWaivesBenefitAt())
+            .priorityAdjustment(family.getPriorityAdjustment())
+            .priorityAdjustmentNote(family.getPriorityAdjustmentNote())
             .previousBeneficiary(family.getPreviousBeneficiary())
             .previousBeneficiaryYears(family.getPreviousBeneficiaryYears())
             .previousBeneficiaryNotes(family.getPreviousBeneficiaryNotes())

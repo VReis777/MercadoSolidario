@@ -31,6 +31,11 @@ export interface Family {
   referralCoordinator?: string
   benefitCode?: string
   benefitCodeSentAt?: string
+  waivesBenefit?: boolean
+  waivesBenefitNote?: string
+  waivesBenefitAt?: string
+  priorityAdjustment?: number
+  priorityAdjustmentNote?: string
   status: string
   createdAt: string
   updatedAt: string
@@ -168,6 +173,11 @@ const familyService = {
 
   sendBenefitQr: async (familyIds: number[]): Promise<BenefitQrSendItem[]> => {
     const response = await api.post<BenefitQrSendItem[]>('/families/benefit-qr/send', { familyIds })
+    return response.data
+  },
+
+  setBenefitWaiver: async (id: number, waived: boolean, note?: string): Promise<Family> => {
+    const response = await api.post<Family>(`/families/${id}/benefit-waiver`, { waived, note })
     return response.data
   },
 

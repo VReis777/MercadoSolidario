@@ -380,6 +380,16 @@ function FamiliesPage() {
                             <Chip label="#" size="small" color="info" sx={{ ml: 1 }} />
                           </Tooltip>
                         )}
+                        {family.waivesBenefit && (
+                          <Tooltip title={family.waivesBenefitNote || 'Abriu mão do benefício'}>
+                            <Chip label="Abriu mão" size="small" color="warning" variant="outlined" sx={{ ml: 1 }} />
+                          </Tooltip>
+                        )}
+                        {Number(family.priorityAdjustment || 0) > 0 && (
+                          <Tooltip title={family.priorityAdjustmentNote || 'Prioridade marcada'}>
+                            <Chip label="Prioridade" size="small" color="warning" sx={{ ml: 1 }} />
+                          </Tooltip>
+                        )}
                       </Typography>
                       <Chip label={family.status.replace('_', ' ')} color={getStatusColor(family.status)} size="small" />
                     </Box>
@@ -421,6 +431,16 @@ function FamiliesPage() {
                         {(family.disabledCount || 0) > 0 && (
                           <Tooltip title={`${family.disabledCount} pessoa(s) com deficiência na família`}>
                             <Chip label="#" size="small" color="info" sx={{ ml: 1 }} />
+                          </Tooltip>
+                        )}
+                        {family.waivesBenefit && (
+                          <Tooltip title={family.waivesBenefitNote || 'Abriu mão do benefício'}>
+                            <Chip label="Abriu mão" size="small" color="warning" variant="outlined" sx={{ ml: 1 }} />
+                          </Tooltip>
+                        )}
+                        {Number(family.priorityAdjustment || 0) > 0 && (
+                          <Tooltip title={family.priorityAdjustmentNote || 'Prioridade marcada'}>
+                            <Chip label="Prioridade" size="small" color="warning" sx={{ ml: 1 }} />
                           </Tooltip>
                         )}
                       </TableCell>

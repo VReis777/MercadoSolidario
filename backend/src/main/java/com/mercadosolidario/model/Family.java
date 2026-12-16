@@ -108,6 +108,15 @@ public class Family {
     @Column(name = "benefit_code_sent_at")
     private LocalDateTime benefitCodeSentAt;
 
+    @Column(name = "waives_benefit")
+    private Boolean waivesBenefit = false;
+
+    @Column(name = "waives_benefit_note", length = 500)
+    private String waivesBenefitNote;
+
+    @Column(name = "waives_benefit_at")
+    private LocalDateTime waivesBenefitAt;
+
     @Column(name = "previous_beneficiary")
     private Boolean previousBeneficiary = false;
 

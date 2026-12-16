@@ -162,7 +162,9 @@ public class PriorityCalculationService {
             return new PriorityRankingResponse(UNCONFIGURED, null, null, List.of());
         }
         PriorityConfiguration configuration = active.get();
-        List<Family> families = familyRepository.findAll();
+        List<Family> families = familyRepository.findAll().stream()
+            .filter(family -> !Boolean.TRUE.equals(family.getWaivesBenefit()))
+            .toList();
         Map<Long, Family> familyById = new LinkedHashMap<>();
         List<PriorityCalculationResponse> results = new ArrayList<>();
         for (Family family : families) {

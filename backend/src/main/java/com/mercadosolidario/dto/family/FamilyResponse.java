@@ -46,6 +46,11 @@ public class FamilyResponse {
     private String referralCoordinator;
     private String benefitCode;
     private LocalDateTime benefitCodeSentAt;
+    private Boolean waivesBenefit;
+    private String waivesBenefitNote;
+    private LocalDateTime waivesBenefitAt;
+    private java.math.BigDecimal priorityAdjustment;
+    private String priorityAdjustmentNote;
     private Boolean previousBeneficiary;
     private String previousBeneficiaryYears;
     private String previousBeneficiaryNotes;

@@ -17,6 +17,7 @@ import {
   MenuItem,
   Select,
   Snackbar,
+  TextField,
   Typography,
   useMediaQuery,
 } from '@mui/material'
@@ -30,8 +31,11 @@ import HomeIcon from '@mui/icons-material/Home'
 import DescriptionIcon from '@mui/icons-material/Description'
 import QrCodeIcon from '@mui/icons-material/QrCode'
 import SendIcon from '@mui/icons-material/Send'
+import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
+import BlockIcon from '@mui/icons-material/Block'
 import { styled } from '@mui/material/styles'
 import familyService, { BenefitQrResponse, BenefitQrSendItem } from '../services/familyService'
+import priorityService from '../services/priorityService'
 import { Family, FamilyMember, FamilyMemberRequest } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
 import { maskCpf } from '../utils/cpf'
@@ -81,6 +85,9 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
   const [sendingQr, setSendingQr] = useState(false)
   const [qrError, setQrError] = useState('')
   const [qrMessage, setQrMessage] = useState('')
+  const [waiverOpen, setWaiverOpen] = useState(false)
+  const [waiverNote, setWaiverNote] = useState('')
+  const [marking, setMarking] = useState(false)
 
   const canEdit = userRoles.some((role) => ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'].includes(role))
   const canSeeFullCpf = userRoles.some((role) => ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'].includes(role))
@@ -156,6 +163,48 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
       setQrError(getApiErrorMessage(error, 'Não foi possível enviar o QR Code.'))
     } finally {
       setSendingQr(false)
+    }
+  }
+
+  const toggleWaiver = async (waived: boolean) => {
+    if (!family?.id) return
+    setMarking(true)
+    setQrError('')
+    setQrMessage('')
+    try {
+      await familyService.setBenefitWaiver(family.id, waived, waiverNote)
+      setWaiverOpen(false)
+      setWaiverNote('')
+      setQrMessage(waived
+        ? 'Família marcada como "abriu mão do benefício" — fora da disputa.'
+        : 'Família voltou a concorrer ao benefício.')
+      onUpdated()
+    } catch (error) {
+      setQrError(getApiErrorMessage(error, 'Não foi possível atualizar a marcação.'))
+    } finally {
+      setMarking(false)
+    }
+  }
+
+  const togglePriority = async () => {
+    if (!family?.id) return
+    const hasPriority = Number(family.priorityAdjustment || 0) > 0
+    setMarking(true)
+    setQrError('')
+    setQrMessage('')
+    try {
+      if (hasPriority) {
+        await priorityService.adjustPriority(family.id, 0, 'Prioridade removida pela equipe')
+        setQrMessage('Prioridade removida — família volta ao score normal.')
+      } else {
+        await priorityService.adjustPriority(family.id, 1000, 'Prioridade marcada pela equipe')
+        setQrMessage('Família marcada como prioridade máxima no ranking.')
+      }
+      onUpdated()
+    } catch (error) {
+      setQrError(getApiErrorMessage(error, 'Não foi possível atualizar a prioridade.'))
+    } finally {
+      setMarking(false)
     }
   }
 
@@ -474,6 +523,58 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
             </Box>
           )}
 
+          {canEdit && (
+            <Box sx={{ mt: 3, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+              <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+                Marcações rápidas
+              </Typography>
+              {family?.waivesBenefit && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  Abriu mão do benefício
+                  {family.waivesBenefitNote ? ` — ${family.waivesBenefitNote}` : ''}
+                  {family.waivesBenefitAt
+                    ? ` (${new Date(family.waivesBenefitAt).toLocaleDateString('pt-BR')})`
+                    : ''}
+                </Alert>
+              )}
+              {Number(family?.priorityAdjustment || 0) > 0 && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  Prioridade marcada{family?.priorityAdjustmentNote ? ` — ${family.priorityAdjustmentNote}` : ''}
+                </Alert>
+              )}
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {family?.waivesBenefit ? (
+                  <Button
+                    variant="outlined" color="success"
+                    startIcon={marking ? <CircularProgress size={18} /> : undefined}
+                    onClick={() => void toggleWaiver(false)}
+                    disabled={marking}
+                  >
+                    Voltar a concorrer
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outlined" color="error"
+                    startIcon={marking ? <CircularProgress size={18} /> : <BlockIcon />}
+                    onClick={() => setWaiverOpen(true)}
+                    disabled={marking}
+                  >
+                    Abre mão do benefício
+                  </Button>
+                )}
+                <Button
+                  variant={Number(family?.priorityAdjustment || 0) > 0 ? 'outlined' : 'contained'}
+                  color="warning"
+                  startIcon={marking ? <CircularProgress size={18} color="inherit" /> : <PriorityHighIcon />}
+                  onClick={() => void togglePriority()}
+                  disabled={marking}
+                >
+                  {Number(family?.priorityAdjustment || 0) > 0 ? 'Remover prioridade' : 'Marcar como prioridade'}
+                </Button>
+              </Box>
+            </Box>
+          )}
+
           <Divider sx={{ my: 3 }} />
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
@@ -609,6 +710,31 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
           <Button onClick={() => setConfirmDelete(null)} disabled={deletingMember}>Cancelar</Button>
           <Button color="error" variant="contained" onClick={handleDeleteMember} disabled={deletingMember}>
             {deletingMember ? 'Removendo...' : 'Remover'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={waiverOpen} onClose={() => setWaiverOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>Abre mão do benefício</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ mb: 2 }}>
+            {family?.responsibleName} sai da disputa de contemplação neste ciclo.
+            Você pode reverter depois com "Voltar a concorrer".
+          </Typography>
+          <TextField
+            fullWidth
+            size="small"
+            label="Motivo (opcional)"
+            value={waiverNote}
+            onChange={(e) => setWaiverNote(e.target.value)}
+            inputProps={{ maxLength: 500 }}
+            placeholder="Ex.: não precisa este ano"
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWaiverOpen(false)} disabled={marking}>Cancelar</Button>
+          <Button color="error" variant="contained" onClick={() => void toggleWaiver(true)} disabled={marking}>
+            {marking ? 'Salvando...' : 'Confirmar'}
           </Button>
         </DialogActions>
       </Dialog>
