@@ -176,6 +176,11 @@ const familyService = {
     return response.data
   },
 
+  contemplate: async (id: number): Promise<Family> => {
+    const response = await api.post<Family>(`/families/${id}/contemplate`)
+    return response.data
+  },
+
   setBenefitWaiver: async (id: number, waived: boolean, note?: string): Promise<Family> => {
     const response = await api.post<Family>(`/families/${id}/benefit-waiver`, { waived, note })
     return response.data

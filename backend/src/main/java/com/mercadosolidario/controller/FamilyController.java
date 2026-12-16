@@ -99,6 +99,12 @@ public class FamilyController {
         return ResponseEntity.ok(familyService.benefitComplete(id));
     }
 
+    @PostMapping("/{id}/contemplate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public ResponseEntity<FamilyResponse> contemplate(@PathVariable Long id) {
+        return ResponseEntity.ok(familyService.contemplate(id));
+    }
+
     @PostMapping("/{id}/benefit-waiver")
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
     public ResponseEntity<FamilyResponse> benefitWaiver(

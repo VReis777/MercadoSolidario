@@ -33,6 +33,7 @@ import QrCodeIcon from '@mui/icons-material/QrCode'
 import SendIcon from '@mui/icons-material/Send'
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
 import BlockIcon from '@mui/icons-material/Block'
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import { styled } from '@mui/material/styles'
 import familyService, { BenefitQrResponse, BenefitQrSendItem } from '../services/familyService'
 import priorityService from '../services/priorityService'
@@ -181,6 +182,23 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
       onUpdated()
     } catch (error) {
       setQrError(getApiErrorMessage(error, 'Não foi possível atualizar a marcação.'))
+    } finally {
+      setMarking(false)
+    }
+  }
+
+  const contemplate = async () => {
+    if (!family?.id) return
+    setMarking(true)
+    setQrError('')
+    setQrMessage('')
+    try {
+      await familyService.contemplate(family.id)
+      setStatus('CONTEMPLADA')
+      setQrMessage('Família contemplada — entrou no benefício.')
+      onUpdated()
+    } catch (error) {
+      setQrError(getApiErrorMessage(error, 'Não foi possível contemplar a família.'))
     } finally {
       setMarking(false)
     }
@@ -543,6 +561,16 @@ function FamilyDetails({ open, onClose, family, onEdit, onUpdated, userRoles }: 
                 </Alert>
               )}
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {!['CONTEMPLADA', 'EM_ATENDIMENTO', 'ATENDIDA', 'CANCELADA', 'INATIVA'].includes(status) && (
+                  <Button
+                    variant="contained" color="success"
+                    startIcon={marking ? <CircularProgress size={18} color="inherit" /> : <EmojiEventsIcon />}
+                    onClick={() => void contemplate()}
+                    disabled={marking}
+                  >
+                    Contemplar agora
+                  </Button>
+                )}
                 {family?.waivesBenefit ? (
                   <Button
                     variant="outlined" color="success"

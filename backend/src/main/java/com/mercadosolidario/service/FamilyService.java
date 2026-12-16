@@ -245,6 +245,26 @@ public class FamilyService {
         return updateStatus(id, FamilyStatus.ATENDIDA);
     }
 
+    /** Contemplação direta: a equipe marca quem entra no benefício com certeza. */
+    @Transactional
+    public FamilyResponse contemplate(Long id) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        FamilyStatus current = family.getStatus();
+        if (current == FamilyStatus.CONTEMPLADA) {
+            return mapToResponse(family);
+        }
+        if (current == FamilyStatus.EM_ATENDIMENTO || current == FamilyStatus.ATENDIDA
+                || current == FamilyStatus.CANCELADA || current == FamilyStatus.INATIVA) {
+            throw new IllegalArgumentException(
+                "Não é possível contemplar família com status " + current);
+        }
+        auditService.logFamilyStatusChanged(id, current.name(), FamilyStatus.CONTEMPLADA.name());
+        family.setStatus(FamilyStatus.CONTEMPLADA);
+        family = familyRepository.save(family);
+        return mapToResponse(family);
+    }
+
     /** Marca/desmarca "abre mão do benefício" — família sai da disputa de contemplação. */
     @Transactional
     public FamilyResponse setBenefitWaiver(Long id, boolean waived, String note) {
