@@ -172,28 +172,47 @@ public class BenefitQrService {
      */
     private String benefitMessage(String slotTime, String verifyUrl) {
         String attendance = (slotTime != null && !slotTime.isBlank())
-            ? "•Comparecer às " + slotTime + "h no endereço da igreja."
-            : "•Comparecer no endereço da igreja no horário que será informado pela equipe.";
+            ? "➡️ Comparecer pontualmente às " + slotTime + "h no endereço da igreja."
+            : "➡️ Comparecer no endereço da igreja no horário que será informado pela equipe.";
         StringBuilder sb = new StringBuilder("""
-                Bom dia!
-                Você foi selecionado(a) para participar do Mercado Solidário 2026 que acontece neste sábado, dia 19/12/2026.
-                Para garantir sua participação preciso que fique atento aos seguintes passos:
+                🌟Olá, tudo bem?!
+                Você foi selecionado(a) para participar do Mercado Solidário 2026, que acontece neste sábado, no dia 19/12/2026 💛
 
+                Para garantir sua participação, é muito importante ficar atento(a) às orientações abaixo 👇
+
+                🕒 Horário
                 %s
-                •Levar sacolas de feira (pelo menos 3)
-                •Ir junto com pelo menos mais um adulto, o ideal são três pessoas pois os produtos são pesados.
 
-                Não toleramos nenhum tipo de atraso, pois existe uma programação cronometrada.
-                O não comparecimento no horário marcado cancela automaticamente sua vaga.
+                🛍️ O que levar
+                ➡️ Levar sacolas de feira (mínimo 4 de tamanho grande)
+                ➡️ Documento de Identidade com foto.
+                ➡️ E o QR Code dessa mensagem.
 
-                O endereço da igreja é : Rua Bernardo de Vasconcelos número 604 - Cascatinha
-                Ao lado da Discafer. Igreja Mevam
+                👨‍👩‍👧 Acompanhantes
+                ➡️ Ir acompanhado(a) de pelo menos mais um adulto.
+                ➡️ O ideal são 3 pessoas, pois os produtos são pesados.
 
-                Não disponibilizamos transporte, nem para ida e nem volta.
+                ⚠️ Orientação importante sobre crianças
+                ➡️ Recomendamos que não tragam crianças ao evento, pois os produtos são pesados e exigem esforço físico durante a retirada e o transporte. Essa recomendação visa proporcionar mais segurança e tranquilidade durante a realização do evento.
 
-                Nos envie uma mensagem confirmando se entendeu todos os critérios.
+                ⏰ Atenção ao horário
+                Não toleramos atrasos, pois o evento segue uma programação cronometrada.
+                O não comparecimento no horário marcado cancela automaticamente a vaga.
 
-                Seu Código Qr para validação é:
+                📍 Endereço
+                Rua Bernardo de Vasconcelos, nº 604 – Cascatinha
+                Ao lado da Discafer
+                📌 Igreja MEVAM
+
+                🚫 Transporte
+                Não disponibilizamos transporte, nem para ida nem para volta.
+
+                📩 Confirmação
+                Por favor, nos envie uma mensagem confirmando que leu e entendeu todos os critérios.
+
+                🙏 Que Deus abençoe você e sua família!
+
+                Seu Código QR para validação é:
                 """.formatted(attendance));
         if (verifyUrl != null) {
             sb.append("\nLink de verificação: ").append(verifyUrl).append('\n');
