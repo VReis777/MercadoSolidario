@@ -81,16 +81,8 @@ function PageViewTracker() {
 function AppContent() {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation()
-  const publicPaths = [
-    '/',
-    '/donate', '/doacao',
-    '/request-help', '/solicitar-atendimento',
-    '/cadastro-beneficiado', '/cadastro-beneficiado/internet', '/cadastro-beneficiado/projeto',
-    '/sou-empresa',
-    '/login', '/entrar',
-    '/set-password', '/definir-senha',
-  ]
-  const showPublicNavbar = publicPaths.includes(pathname)
+  // Navbar global em todas as páginas, exceto o link secreto de projeto.
+  const hideNavbar = pathname === '/cadastro-beneficiado/projeto'
 
   const protectedRoutes: { legacy: string; path: string; element: ReactNode; roles?: string[] }[] = [
     { legacy: '/audit', path: '/painel', element: <AuditPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
@@ -116,7 +108,7 @@ function AppContent() {
 
   return (
     <>
-      {showPublicNavbar && <AppNavbar />}
+      {!hideNavbar && <AppNavbar />}
       <PageViewTracker />
       <Routes>
         <Route path="/" element={<PublicPage />} />
