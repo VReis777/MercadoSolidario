@@ -478,6 +478,12 @@ public class FamilyService {
         if (waived) {
             family.setWaivesBenefitNote(note == null || note.isBlank() ? null : note.trim());
             family.setWaivesBenefitAt(LocalDateTime.now());
+            // Quem abre mão não segue contemplada: volta para Aprovada e
+            // libera o horário de entrega.
+            if (family.getStatus() == FamilyStatus.CONTEMPLADA) {
+                family.setStatus(FamilyStatus.APROVADA);
+                family.setBenefitSlotTime(null);
+            }
         } else {
             family.setWaivesBenefitNote(null);
             family.setWaivesBenefitAt(null);
