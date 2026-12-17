@@ -20,7 +20,7 @@ import RunRegistrationsPage from './pages/RunRegistrationsPage'
 import RunKitScanPage from './pages/RunKitScanPage'
 import RunTimingPage from './pages/RunTimingPage'
 import ColocadosPage from './pages/ColocadosPage'
-import BeneficiaryRegistrationPage from './pages/BeneficiaryRegistrationPage'
+// Inscrições encerradas: import BeneficiaryRegistrationPage from './pages/BeneficiaryRegistrationPage'
 import ProjectRegistrationPage from './pages/ProjectRegistrationPage'
 import RegistrationUnavailablePage from './pages/RegistrationUnavailablePage'
 import LoginPage from './pages/LoginPage'
@@ -128,7 +128,7 @@ function AppContent() {
         <Route path="/donate" element={<Navigate to="/doacao" replace />} />
         <Route path="/doacao" element={<PublicDonationPage />} />
         <Route path="/cadastro-beneficiado" element={<RegistrationUnavailablePage />} />
-        <Route path="/cadastro-beneficiado/internet" element={<BeneficiaryRegistrationPage />} />
+        <Route path="/cadastro-beneficiado/internet" element={<RegistrationUnavailablePage />} />
         <Route path="/cadastro-beneficiado/projeto" element={<ProjectRegistrationPage />} />
         <Route path="/cadastro-beneficiado/:channel" element={<RegistrationUnavailablePage />} />
         <Route path="/sou-empresa" element={<CompanyPage />} />

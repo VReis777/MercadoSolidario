@@ -24,16 +24,8 @@ function PublicPage() {
         if (action === 'run') navigate('/run')
         if (action === 'history') navigate('/conheca')
       }}
-      onBenefitRequest={() => navigate('/cadastro-beneficiado/internet')}
       extraActions={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5 }}>
-          <Box
-            component="img"
-            src="/botao-familia.png"
-            alt="Inscreva sua família — Mercado Solidário"
-            onClick={() => navigate('/cadastro-beneficiado/internet')}
-            sx={imgBtnSx}
-          />
           <Box
             component="img"
             src="/botao-colocados.png"
