@@ -275,8 +275,14 @@ public class FamilyService {
         Family family = familyRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
         String normalized = (time == null || time.isBlank()) ? null : time.trim();
-        if (normalized != null && !normalized.matches("^([01]\\d|2[0-3]):[0-5]\\d$")) {
-            throw new IllegalArgumentException("Horário inválido, use HH:mm");
+        if (normalized != null) {
+            if (!normalized.matches("^([01]\\d|2[0-3]):[0-5]\\d$")) {
+                throw new IllegalArgumentException("Horário inválido, use HH:mm");
+            }
+            int minute = Integer.parseInt(normalized.substring(3));
+            if (minute % 15 != 0) {
+                throw new IllegalArgumentException("Horário deve ser de 15 em 15 minutos (:00, :15, :30 ou :45)");
+            }
         }
         if (java.util.Objects.equals(normalized, family.getBenefitSlotTime())) {
             return mapToResponse(family);
