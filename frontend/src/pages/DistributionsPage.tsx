@@ -14,21 +14,19 @@ import {
   DialogTitle,
   FormControl,
   Grid,
-  IconButton,
+
   InputLabel,
   MenuItem,
   Select,
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
   useMediaQuery,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import LocalShippingIcon from '@mui/icons-material/LocalShipping'
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import distributionService, { Distribution } from '../services/distributionService'
 import familyService from '../services/familyService'
@@ -36,7 +34,7 @@ import stockService, { Product } from '../services/stockService'
 import { Family } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
 import { newRequestReference } from '../utils/idempotency'
-import ThemeToggle from '../components/ThemeToggle'
+
 
 interface DistributionLine {
   productId: string
@@ -46,7 +44,7 @@ interface DistributionLine {
 const emptyLine = (): DistributionLine => ({ productId: '', quantity: '1' })
 
 function DistributionsPage() {
-  const navigate = useNavigate()
+
   const { user } = useAuth()
   const isMobile = useMediaQuery('(max-width:599px)')
   const canCancel = Boolean(user?.roles.includes('ROLE_ADMIN'))
@@ -185,13 +183,9 @@ function DistributionsPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5, overflowX: 'hidden' }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao painel"><ArrowBackIcon /></IconButton>
-          <LocalShippingIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Distribuições</Typography>
-          <ThemeToggle />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <LocalShippingIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Distribuições</Typography>
       </Box>
       <Container maxWidth="xl" sx={{ mt: 3 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}

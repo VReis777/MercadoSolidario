@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Alert, AppBar, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Grid, IconButton,
-  List, ListItem, ListItemIcon, ListItemText, Paper, Tab, Tabs, Toolbar, Tooltip, Typography,
+  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Container, Grid,
+  List, ListItem, ListItemIcon, ListItemText, Paper, Tab, Tabs, Typography,
 } from '@mui/material'
-import LogoutIcon from '@mui/icons-material/Logout'
-import DashboardIcon from '@mui/icons-material/Dashboard'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import TipsIcon from '@mui/icons-material/TipsAndUpdates'
 import CheckIcon from '@mui/icons-material/CheckCircleOutline'
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism'
-import PublicIcon from '@mui/icons-material/Public'
 import { useAuth } from '../auth/AuthContext'
-import ThemeToggle from '../components/ThemeToggle'
 import HistoryTab from '../components/audit/HistoryTab'
 import RegistrationsTab from '../components/audit/RegistrationsTab'
 import BasketTab from '../components/audit/BasketTab'
@@ -51,7 +47,7 @@ function StatCard({ label, value, hint, onClick }: { label: string; value: strin
 
 function AuditPage() {
   const navigate = useNavigate()
-  const { user, logout, hasAnyRole } = useAuth()
+  const { user, hasAnyRole } = useAuth()
   const canManage = hasAnyRole(['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'])
   const [tab, setTab] = useState(0)
   // Filtros aplicados quando um card/alerta leva o usuário a uma aba específica.
@@ -105,44 +101,17 @@ function AuditPage() {
   const historyYears = Object.keys(overview?.historicalByYear ?? {}).map(Number).sort((a, b) => b - a)
   const roleLabel = user?.roles?.map((r) => formatRole(r)).join(', ')
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/entrar')
-  }
-
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 6, overflowX: 'hidden' }}>
-      <AppBar position="static" elevation={0} color="primary">
-        <Toolbar sx={{ gap: 1, flexWrap: 'wrap' }}>
-          <Typography variant="h6" component="h1" sx={{ flexGrow: 1 }}>
-            Mercado Solidário — Painel de Gestão
+      <Container maxWidth="xl" sx={{ mt: 2, mb: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="h5" component="h1" fontWeight={700} sx={{ flexGrow: 1 }}>
+            Painel de Gestão{roleLabel ? ` — ${roleLabel}` : ''}
           </Typography>
-          <Typography variant="body2" sx={{ display: { xs: 'none', md: 'block' } }}>
-            {user?.fullName}{roleLabel ? ` · ${roleLabel}` : ''}
-          </Typography>
-          <ThemeToggle />
-          <Tooltip title="Doações">
-            <IconButton color="inherit" onClick={() => navigate('/doacoes')} aria-label="Abrir doações">
-              <VolunteerActivismIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Página pública">
-            <IconButton color="inherit" onClick={() => navigate('/')} aria-label="Ir para a página pública">
-              <PublicIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Painel anterior e demais módulos">
-            <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Abrir módulos">
-              <DashboardIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Sair">
-            <IconButton color="inherit" onClick={handleLogout} aria-label="Sair">
-              <LogoutIcon />
-            </IconButton>
-          </Tooltip>
-        </Toolbar>
-      </AppBar>
+          <Button variant="outlined" size="small" startIcon={<VolunteerActivismIcon />}
+            onClick={() => navigate('/doacoes')}>Doações</Button>
+        </Box>
+      </Container>
 
       <Container maxWidth="xl" sx={{ mt: 3 }}>
         <Paper sx={{ mb: 3 }}>

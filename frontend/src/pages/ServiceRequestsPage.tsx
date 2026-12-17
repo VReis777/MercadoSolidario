@@ -27,15 +27,15 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Toolbar,
+
   Typography,
   useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+
 import RefreshIcon from '@mui/icons-material/Refresh'
 import VisibilityIcon from '@mui/icons-material/Visibility'
-import { useNavigate } from 'react-router-dom'
+
 import { useAuth } from '../auth/AuthContext'
 import managedServiceRequestService, {
   ManagedServiceRequest,
@@ -44,7 +44,7 @@ import managedServiceRequestService, {
   ServiceRequestStatus,
 } from '../services/managedServiceRequestService'
 import { getApiErrorMessage } from '../utils/apiError'
-import ThemeToggle from '../components/ThemeToggle'
+
 
 const statuses: ServiceRequestStatus[] = [
   'RECEBIDA',
@@ -86,10 +86,9 @@ function formatDate(value: string): string {
 }
 
 function ServiceRequestsPage() {
-  const navigate = useNavigate()
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
-  const { user, hasAnyRole } = useAuth()
+  const { hasAnyRole } = useAuth()
   const isAdmin = hasAnyRole(['ROLE_ADMIN'])
   const canForward = hasAnyRole(['ROLE_RH_TESOURARIA'])
   const isDeacon = hasAnyRole(['ROLE_DIACONO'])
@@ -432,14 +431,9 @@ function ServiceRequestsPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', overflowX: 'hidden' }}>
-      <Toolbar sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Button color="inherit" startIcon={<ArrowBackIcon />} onClick={() => navigate('/modulos')} sx={{ mr: 2 }}>
-          Dashboard
-        </Button>
-        <Typography variant="h6" component="h1" sx={{ flexGrow: 1 }}>Solicitações de assistência</Typography>
-        <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' } }}>{user?.fullName}</Typography>
-        <ThemeToggle />
-      </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <Typography variant="h5" component="h1" fontWeight={700} sx={{ flexGrow: 1 }}>Solicitações de assistência</Typography>
+      </Box>
       <Container maxWidth="xl" sx={{ py: 3, px: { xs: 1.5, sm: 3 } }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} sx={{ mb: 2 }}>
           <Box sx={{ flexGrow: 1 }}>

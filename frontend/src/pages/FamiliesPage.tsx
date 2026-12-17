@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import {
   Container,
@@ -18,7 +18,7 @@ import {
   IconButton,
   CircularProgress,
   Alert,
-  Toolbar,
+
   Fab,
   Tooltip,
   Grid,
@@ -28,7 +28,6 @@ import {
   InputLabel,
   Card,
   CardContent,
-  AppBar,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -41,7 +40,7 @@ import {
   Edit as EditIcon,
   Visibility as VisibilityIcon,
   Refresh as RefreshIcon,
-  ArrowBack as ArrowBackIcon,
+
   Upload as UploadIcon,
   History as HistoryIcon,
   FilterList as FilterListIcon,
@@ -52,13 +51,13 @@ import { Family } from '../types/family'
 import FamilyForm from '../components/FamilyForm'
 import FamilyDetails from '../components/FamilyDetails'
 import ImportPreviousBeneficiaries from '../components/ImportPreviousBeneficiaries'
-import ThemeToggle from '../components/ThemeToggle'
+
 import { getApiErrorMessage } from '../utils/apiError'
 import { maskCpf } from '../utils/cpf'
 
 function FamiliesPage() {
   const { user } = useAuth()
-  const navigate = useNavigate()
+
   const isMobile = useMediaQuery('(max-width:767px)')
   const [families, setFamilies] = useState<Family[]>([])
   const [loading, setLoading] = useState(false)
@@ -275,28 +274,22 @@ function FamiliesPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 8, overflowX: 'hidden' }}>
-      <AppBar position="static" elevation={0} color="primary">
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao dashboard">
-            <ArrowBackIcon />
-          </IconButton>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Famílias</Typography>
-          <ThemeToggle />
-          {canEdit() && (
-            <Button color="inherit" startIcon={<DownloadIcon />} onClick={handleExport} disabled={exporting} sx={{ mr: 1 }}>
-              {exporting ? 'Exportando…' : 'Excel'}
-            </Button>
-          )}
-          {canEdit() && (
-            <Button color="inherit" startIcon={<UploadIcon />} onClick={() => setImportOpen(true)} sx={{ mr: 1 }}>
-              Importar
-            </Button>
-          )}
-          <Button color="inherit" startIcon={<RefreshIcon />} onClick={loadFamilies} disabled={loading}>
-            Atualizar
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Famílias</Typography>
+        {canEdit() && (
+          <Button variant="outlined" size="small" startIcon={<DownloadIcon />} onClick={handleExport} disabled={exporting}>
+            {exporting ? 'Exportando…' : 'Excel'}
           </Button>
-        </Toolbar>
-      </AppBar>
+        )}
+        {canEdit() && (
+          <Button variant="outlined" size="small" startIcon={<UploadIcon />} onClick={() => setImportOpen(true)}>
+            Importar
+          </Button>
+        )}
+        <Button variant="outlined" size="small" startIcon={<RefreshIcon />} onClick={loadFamilies} disabled={loading}>
+          Atualizar
+        </Button>
+      </Box>
 
       <Container maxWidth="xl" sx={{ mt: 3 }}>
         {error && (

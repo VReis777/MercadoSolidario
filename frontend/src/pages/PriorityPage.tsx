@@ -21,14 +21,12 @@ import {
   Select,
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
   useMediaQuery,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import priorityService, {
   PriorityConfiguration,
@@ -85,7 +83,7 @@ const emptyFactor = (): FactorDraft => ({
 })
 
 function PriorityPage() {
-  const navigate = useNavigate()
+
   const { user } = useAuth()
   const fullScreenDialog = useMediaQuery('(max-width:599px)')
   const canManage = Boolean(user?.roles.some((role) => ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'].includes(role)))
@@ -276,14 +274,9 @@ function PriorityPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" aria-label="Voltar ao painel" onClick={() => navigate('/modulos')}>
-            <ArrowBackIcon />
-          </IconButton>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Prioridade configurável</Typography>
-          <Chip label={canManage ? 'Equipe' : 'Consulta'} sx={{ color: 'white', bgcolor: 'rgba(255,255,255,0.18)' }} />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Prioridade configurável</Typography>
+        <Chip label={canManage ? 'Equipe' : 'Consulta'} variant="outlined" />
       </Box>
 
       <Container maxWidth="lg" sx={{ mt: 3 }}>

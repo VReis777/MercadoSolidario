@@ -8,21 +8,18 @@ import {
   Chip,
   CircularProgress,
   Container,
-  IconButton,
+
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import { Html5Qrcode } from 'html5-qrcode'
-import { useNavigate } from 'react-router-dom'
 import familyService from '../services/familyService'
 import { Family } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
-import ThemeToggle from '../components/ThemeToggle'
 
 const STATUS_LABELS: Record<string, string> = {
   CADASTRADA: 'Cadastrada',
@@ -39,7 +36,7 @@ const STATUS_LABELS: Record<string, string> = {
 // recebeu e registra os dois estágios — check-in (em atendimento)
 // e conclusão (beneficiada).
 function BenefitScanPage() {
-  const navigate = useNavigate()
+
   const [code, setCode] = useState('')
   const [family, setFamily] = useState<Family | null>(null)
   const [loading, setLoading] = useState(false)
@@ -143,15 +140,9 @@ function BenefitScanPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao painel">
-            <ArrowBackIcon />
-          </IconButton>
-          <QrCodeScannerIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Verificar Família Contemplada</Typography>
-          <ThemeToggle />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <QrCodeScannerIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Verificar Família Contemplada</Typography>
       </Box>
       <Container maxWidth="sm" sx={{ mt: 3 }}>
         <Card sx={{ mb: 2 }}>

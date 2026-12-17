@@ -25,20 +25,16 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddTaskIcon from '@mui/icons-material/AddTask';
 import CheckIcon from '@mui/icons-material/Check';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { userAccountService, type AssignableRole } from '../services/userAccountService';
 import taskService, { type AssignableUser, type StaffTask } from '../services/taskService';
 import { getApiErrorMessage } from '../utils/apiError';
-import ThemeToggle from '../components/ThemeToggle';
 
 
 
 function UserManagementPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const canAssign = Boolean(user?.roles.some((r) => r === 'ROLE_ADMIN' || r === 'ROLE_RH_TESOURARIA'));
   const [fullName, setFullName] = useState('');
@@ -146,12 +142,6 @@ function UserManagementPage() {
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
       <Stack spacing={3}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/modulos')}>
-            Voltar ao painel
-          </Button>
-          <ThemeToggle />
-        </Box>
         <Box>
           <Typography component="h1" variant="h4" sx={{ color: 'primary.main', fontWeight: 700 }}>
             Cadastrar pessoa

@@ -15,26 +15,24 @@ import {
   DialogTitle,
   FormControl,
   Grid,
-  IconButton,
+
   InputLabel,
   MenuItem,
   Select,
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
   useMediaQuery,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import donationService, { Donation, DonationPledge, DonationStatus, PixConfiguration } from '../services/donationService'
 import cashService, { CashSummary } from '../services/cashService'
 import stockService, { Product } from '../services/stockService'
 import { getApiErrorMessage } from '../utils/apiError'
 import { newRequestReference } from '../utils/idempotency'
-import ThemeToggle from '../components/ThemeToggle'
+
 
 const statusLabel: Record<DonationStatus, string> = {
   CRIADA: 'Criada',
@@ -48,7 +46,7 @@ const statusLabel: Record<DonationStatus, string> = {
 type ConfirmationAction = 'confirm' | 'cancel' | 'expire' | 'delete'
 
 function DonationsPage() {
-  const navigate = useNavigate()
+
   const { user } = useAuth()
   const isMobile = useMediaQuery('(max-width:599px)')
   const isAdmin = Boolean(user?.roles.includes('ROLE_ADMIN'))
@@ -273,13 +271,9 @@ function DonationsPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5, overflowX: 'hidden' }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao painel"><ArrowBackIcon /></IconButton>
-          <VolunteerActivismIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Doações</Typography>
-          <ThemeToggle />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <VolunteerActivismIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Doações</Typography>
       </Box>
       <Container maxWidth="xl" sx={{ mt: 3 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

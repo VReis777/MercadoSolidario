@@ -8,24 +8,22 @@ import {
   Chip,
   CircularProgress,
   Container,
-  IconButton,
+
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner'
 import { Html5Qrcode } from 'html5-qrcode'
-import { useNavigate } from 'react-router-dom'
 import runService, { RunInfo, RunVerify } from '../services/runService'
 import { getApiErrorMessage } from '../utils/apiError'
-import ThemeToggle from '../components/ThemeToggle'
+
 
 // Validação do QR do inscrito pela equipe logada: mostra nome, modalidade e
 // tamanho da camisa; registra a retirada do kit com o usuário logado.
 function RunKitScanPage() {
-  const navigate = useNavigate()
+
   const [code, setCode] = useState('')
   const [verify, setVerify] = useState<RunVerify | null>(null)
   const [loading, setLoading] = useState(false)
@@ -129,15 +127,9 @@ function RunKitScanPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao painel">
-            <ArrowBackIcon />
-          </IconButton>
-          <QrCodeScannerIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Verificar Inscritos — Run</Typography>
-          <ThemeToggle />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <QrCodeScannerIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Verificar Inscritos — Run</Typography>
       </Box>
       <Container maxWidth="sm" sx={{ mt: 3 }}>
         {pendingKits != null && (

@@ -8,13 +8,13 @@ import {
   CardContent,
   Chip,
   Container,
-  IconButton,
+
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+
 import TimerIcon from '@mui/icons-material/Timer'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
@@ -22,7 +22,7 @@ import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { getApiErrorMessage } from '../utils/apiError'
-import ThemeToggle from '../components/ThemeToggle'
+
 import runnersData from '../data/raceRunners.json'
 
 interface Runner {
@@ -499,17 +499,11 @@ function RunTimingPage() {
     const is7 = focusedModality === '7KM'
     return (
       <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
-        <Box sx={{ bgcolor: is7 ? '#2e7d32' : '#1565c0', color: 'white' }}>
-          <Toolbar>
-            <IconButton color="inherit" onClick={() => navigate('/cronometro')} aria-label="Voltar">
-              <ArrowBackIcon />
-            </IconButton>
-            <TimerIcon sx={{ mr: 1 }} />
-            <Typography variant="h6" sx={{ flexGrow: 1 }}>
-              Cronômetro — {focusedModality}
-            </Typography>
-            <ThemeToggle />
-          </Toolbar>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 2 }}>
+          <TimerIcon />
+          <Typography variant="h5" sx={{ flexGrow: 1 }}>
+            Cronômetro — {focusedModality}
+          </Typography>
         </Box>
 
         <Container maxWidth="md" sx={{ mt: 3 }}>
@@ -529,15 +523,9 @@ function RunTimingPage() {
   // ===== PÁGINA PRINCIPAL (/cronometro) — hub com botões =====
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar">
-            <ArrowBackIcon />
-          </IconButton>
-          <TimerIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Cronômetro</Typography>
-          <ThemeToggle />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 2 }}>
+        <TimerIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Cronômetro</Typography>
       </Box>
 
       <Container maxWidth="xl" sx={{ mt: 3 }}>

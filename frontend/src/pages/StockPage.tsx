@@ -14,22 +14,20 @@ import {
   DialogTitle,
   FormControl,
   Grid,
-  IconButton,
+
   InputLabel,
   MenuItem,
   Select,
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
   useMediaQuery,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import AddIcon from '@mui/icons-material/Add'
 import InventoryIcon from '@mui/icons-material/Inventory'
 import SwapVertIcon from '@mui/icons-material/SwapVert'
 import EditIcon from '@mui/icons-material/Edit'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import donationGoalService, { DonationGoalItem } from '../services/donationGoalService'
 import stockService, {
@@ -42,7 +40,7 @@ import stockService, {
   StockSummary,
 } from '../services/stockService'
 import { getApiErrorMessage } from '../utils/apiError'
-import ThemeToggle from '../components/ThemeToggle'
+
 
 const movementLabels: Record<MovementType, string> = {
   ENTRADA_DOACAO: 'Entrada — doação de produtos',
@@ -56,7 +54,7 @@ const movementLabels: Record<MovementType, string> = {
 const emptyProduct: ProductRequest = { name: '', category: '', unit: '', minimumQuantity: 0 }
 
 function StockPage() {
-  const navigate = useNavigate()
+
   const { user } = useAuth()
   const isMobileDialog = useMediaQuery('(max-width:599px)')
   const canEdit = Boolean(user?.roles.some((role) => ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'].includes(role)))
@@ -255,16 +253,10 @@ function StockPage() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5, overflowX: 'hidden' }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao painel">
-            <ArrowBackIcon />
-          </IconButton>
-          <InventoryIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Estoque</Typography>
-          <ThemeToggle />
-          {canEdit && <Button color="inherit" startIcon={<AddIcon />} onClick={() => openProductForm()}>Novo produto</Button>}
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+        <InventoryIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Estoque</Typography>
+        {canEdit && <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => openProductForm()}>Novo produto</Button>}
       </Box>
       <Container maxWidth="xl" sx={{ mt: 3 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

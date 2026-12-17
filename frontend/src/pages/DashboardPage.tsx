@@ -12,8 +12,6 @@ import {
   AppBar,
   Toolbar,
   IconButton,
-  Menu,
-  MenuItem,
   Divider,
   List,
   ListItem,
@@ -21,7 +19,6 @@ import {
   ListItemIcon,
   Drawer,
   useMediaQuery,
-  Chip,
   Alert,
   Button,
   CircularProgress,
@@ -30,7 +27,6 @@ import {
 } from '@mui/material'
 import {
   Menu as MenuIcon,
-  Logout as LogoutIcon,
   People as PeopleIcon,
   Inventory as InventoryIcon,
   VolunteerActivism as VolunteerActivismIcon,
@@ -52,8 +48,6 @@ import {
 import { styled } from '@mui/material/styles'
 import { useAuth } from '../auth/AuthContext'
 import { dashboardService, type DashboardSummary } from '../services/dashboardService'
-import ThemeToggle from '../components/ThemeToggle'
-import { formatRole } from '../utils/roleLabels'
 
 const DashboardContainer = styled(Box)(({ theme }) => ({
   minHeight: '100vh',
@@ -94,8 +88,7 @@ interface Module {
 function DashboardPage() {
   const isMobile = useMediaQuery((theme: any) => theme.breakpoints.down('md'))
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
-  const { user, logout, hasAnyRole } = useAuth()
+  const { user, hasAnyRole } = useAuth()
   const navigate = useNavigate()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(true)
@@ -145,20 +138,6 @@ function DashboardPage() {
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen)
-  }
-
-  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget)
-  }
-
-  const handleMenuClose = () => {
-    setAnchorEl(null)
-  }
-
-  const handleLogout = async () => {
-    handleMenuClose()
-    await logout()
-    navigate('/entrar')
   }
 
   const modules: Module[] = [
@@ -386,45 +365,10 @@ function DashboardPage() {
             <MenuIcon />
           </IconButton>
           <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-            Dashboard
+            Módulos
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <IconButton color="inherit" onClick={() => navigate('/')} aria-label="Ir para a página pública">
-              <PublicIcon />
-            </IconButton>
-            <ThemeToggle />
-            <Chip
-              label={user?.roles[0] ? formatRole(user.roles[0]) : 'USER'}
-              size="small"
-              sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white' }}
-            />
-            <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' } }}>
-              {user?.fullName}
-            </Typography>
-            <IconButton
-              color="inherit"
-              onClick={handleMenuOpen}
-              sx={{ display: { xs: 'none', sm: 'flex' } }}
-            >
-              <LogoutIcon />
-            </IconButton>
-          </Box>
         </Toolbar>
       </AppBar>
-
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-        onClick={handleMenuClose}
-      >
-        <MenuItem onClick={handleLogout}>
-          <ListItemIcon>
-            <LogoutIcon fontSize="small" />
-          </ListItemIcon>
-          Sair
-        </MenuItem>
-      </Menu>
 
       <Box component="nav">
         <Drawer

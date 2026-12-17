@@ -19,18 +19,16 @@ import {
   MenuItem,
   Stack,
   TextField,
-  Toolbar,
+
   Typography,
 } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import runService, { AdminRunRegistration } from '../services/runService'
 import { getApiErrorMessage } from '../utils/apiError'
-import ThemeToggle from '../components/ThemeToggle'
+
 
 const STATUS_LABELS: Record<string, string> = {
   PENDENTE: 'Pendente',
@@ -49,7 +47,7 @@ function fmtBRL(value: number): string {
 }
 
 function RunRegistrationsPage() {
-  const navigate = useNavigate()
+
   const { user } = useAuth()
   const isAdmin = Boolean(user?.roles.includes('ROLE_ADMIN'))
   const [registrations, setRegistrations] = useState<AdminRunRegistration[]>([])
@@ -515,15 +513,9 @@ function RunRegistrationsPage() {
   }
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 5 }}>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white' }}>
-        <Toolbar>
-          <IconButton color="inherit" onClick={() => navigate('/modulos')} aria-label="Voltar ao painel">
-            <ArrowBackIcon />
-          </IconButton>
-          <DirectionsRunIcon sx={{ mr: 1 }} />
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Inscritos — Run</Typography>
-          <ThemeToggle />
-        </Toolbar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <DirectionsRunIcon />
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Inscritos — Run</Typography>
       </Box>
       <Container maxWidth="xl" sx={{ mt: 3 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
