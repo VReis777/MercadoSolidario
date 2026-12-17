@@ -143,6 +143,13 @@ function ContemplatedPage() {
   }
 
   const updateSlot = async (family: Family, time: string) => {
+    if (time) {
+      const minute = Number(time.slice(3, 5))
+      if (minute % 15 !== 0) {
+        setError('Horário inválido: use apenas :00, :15, :30 ou :45.')
+        return
+      }
+    }
     try {
       const updated = await familyService.setBenefitSlot(family.id, time || null)
       setFamilies((current) => current.map((f) => (f.id === updated.id ? updated : f)))
