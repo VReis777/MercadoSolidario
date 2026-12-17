@@ -245,6 +245,29 @@ public class FamilyService {
         return updateStatus(id, FamilyStatus.ATENDIDA);
     }
 
+    /** Famílias contempladas do ciclo: contempladas, em atendimento e já beneficiadas. */
+    @Transactional(readOnly = true)
+    public List<FamilyResponse> contemplated() {
+        return familyRepository.findByStatusInOrderByIdAsc(
+                java.util.List.of(FamilyStatus.CONTEMPLADA, FamilyStatus.EM_ATENDIMENTO, FamilyStatus.ATENDIDA))
+            .stream().map(this::mapToResponse).toList();
+    }
+
+    /** Marca/desmarca prioridade de horário (famílias sem WhatsApp vão nos primeiros horários). */
+    @Transactional
+    public FamilyResponse setBenefitEarlySlot(Long id, boolean enabled) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        boolean current = Boolean.TRUE.equals(family.getBenefitEarlySlot());
+        if (current == enabled) {
+            return mapToResponse(family);
+        }
+        family.setBenefitEarlySlot(enabled);
+        family = familyRepository.save(family);
+        auditService.logFamilyUpdated(family.getId(), family.getResponsibleName());
+        return mapToResponse(family);
+    }
+
     /** Fila de entrega do dia: famílias que já fizeram check-in, em ordem de chegada. */
     @Transactional(readOnly = true)
     public List<FamilyResponse> deliveryQueue() {
@@ -379,6 +402,7 @@ public class FamilyService {
             .benefitCode(family.getBenefitCode())
             .benefitCodeSentAt(family.getBenefitCodeSentAt())
             .benefitCheckedInAt(family.getBenefitCheckedInAt())
+            .benefitEarlySlot(family.getBenefitEarlySlot())
             .waivesBenefit(family.getWaivesBenefit())
             .waivesBenefitNote(family.getWaivesBenefitNote())
             .waivesBenefitAt(family.getWaivesBenefitAt())

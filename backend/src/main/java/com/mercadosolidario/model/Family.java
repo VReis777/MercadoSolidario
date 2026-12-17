@@ -111,6 +111,9 @@ public class Family {
     @Column(name = "benefit_checked_in_at")
     private LocalDateTime benefitCheckedInAt;
 
+    @Column(name = "benefit_early_slot")
+    private Boolean benefitEarlySlot = false;
+
     @Column(name = "waives_benefit")
     private Boolean waivesBenefit = false;
 

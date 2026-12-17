@@ -12,6 +12,8 @@ public record CampaignOverviewResponse(
     long registeredWithHistoryByCpf,
     long registeredWithHistoryByName,
     long peopleInRegisteredFamilies,
+    long contemplatedThisCampaign,
+    long peopleInContemplatedFamilies,
     long activeProducts,
     long productsWithoutStock,
     List<String> origins,

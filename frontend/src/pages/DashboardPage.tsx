@@ -268,6 +268,13 @@ function DashboardPage() {
       requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
     },
     {
+      id: 'contemplated',
+      title: 'Contempladas',
+      description: 'Envio de QR Code, ligação e prioridade de horário',
+      icon: <EmojiEventsIcon />,
+      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+    },
+    {
       id: 'users',
       title: 'Usuários',
       description: 'Cadastrar pessoas e enviar convites de acesso',
@@ -329,6 +336,8 @@ function DashboardPage() {
                 navigate('/verificar-familia')
               } else if (module.id === 'delivery') {
                 navigate('/cesta')
+              } else if (module.id === 'contemplated') {
+                navigate('/contempladas')
               } else if (module.id === 'users') {
                 navigate('/admin/usuarios')
               }

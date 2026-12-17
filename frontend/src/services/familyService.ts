@@ -32,6 +32,7 @@ export interface Family {
   benefitCode?: string
   benefitCodeSentAt?: string
   benefitCheckedInAt?: string
+  benefitEarlySlot?: boolean
   waivesBenefit?: boolean
   waivesBenefitNote?: string
   waivesBenefitAt?: string
@@ -204,6 +205,16 @@ const familyService = {
 
   benefitComplete: async (id: number): Promise<Family> => {
     const response = await api.post<Family>(`/families/${id}/benefit-complete`)
+    return response.data
+  },
+
+  contemplated: async (): Promise<Family[]> => {
+    const response = await api.get<Family[]>('/families/contemplated')
+    return response.data
+  },
+
+  setEarlySlot: async (id: number, enabled: boolean): Promise<Family> => {
+    const response = await api.post<Family>(`/families/${id}/early-slot`, { enabled })
     return response.data
   },
 

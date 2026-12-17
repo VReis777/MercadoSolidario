@@ -47,6 +47,8 @@ export interface CampaignOverview {
   registeredWithHistoryByCpf: number
   registeredWithHistoryByName: number
   peopleInRegisteredFamilies: number
+  contemplatedThisCampaign: number
+  peopleInContemplatedFamilies: number
   activeProducts: number
   productsWithoutStock: number
   origins: string[]

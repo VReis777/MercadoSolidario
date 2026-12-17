@@ -40,7 +40,7 @@ public class FamilyExportService {
             "Tem criança?", "Idade das crianças", "Tem idoso?", "Idade dos idosos",
             "PcD/neurodivergência?", "Quantas pessoas", "Recebe benefício?", "Qual benefício?",
             "Motivo", "Canal de cadastro", "Indicado por", "Responsável pelo projeto",
-            "Abre mão do benefício?", "Motivo da recusa", "Prioridade", "Status", "Data do cadastro"
+            "Abre mão do benefício?", "Motivo da recusa", "Prioridade", "1º horário?", "Status", "Data do cadastro"
         };
 
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -91,6 +91,7 @@ public class FamilyExportService {
                 row.createCell(c++).setCellValue(nvl(f.getWaivesBenefitNote()));
                 row.createCell(c++).setCellValue(f.getPriorityAdjustment() != null
                     && f.getPriorityAdjustment().signum() > 0 ? "Sim" : "Não");
+                row.createCell(c++).setCellValue(yn(f.getBenefitEarlySlot()));
                 row.createCell(c++).setCellValue(f.getStatus() == null ? "" : f.getStatus().name());
                 row.createCell(c++).setCellValue(f.getCreatedAt() == null
                     ? "" : f.getCreatedAt().format(DATE_FMT));

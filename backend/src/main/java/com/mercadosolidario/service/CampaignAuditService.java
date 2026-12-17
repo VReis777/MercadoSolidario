@@ -95,13 +95,19 @@ public class CampaignAuditService {
 
         List<Family> families = familiesOf(campaign);
         HistoryLookup history = historyLookup(families);
-        long byCpf = 0, byName = 0, people = 0, waiting = 0;
+        long byCpf = 0, byName = 0, people = 0, waiting = 0, contemplated = 0, contemplatedPeople = 0;
         for (Family f : families) {
             HistoryMatch match = toRegistration(f, history).historyMatch();
             if (match == HistoryMatch.CPF) byCpf++;
             if (match == HistoryMatch.NOME) byName++;
-            people += f.getHouseholdSize() == null ? 0 : f.getHouseholdSize();
+            int size = f.getHouseholdSize() == null ? 0 : f.getHouseholdSize();
+            people += size;
             if (f.getStatus() == FamilyStatus.CADASTRADA) waiting++;
+            if (f.getStatus() == FamilyStatus.CONTEMPLADA || f.getStatus() == FamilyStatus.EM_ATENDIMENTO
+                    || f.getStatus() == FamilyStatus.ATENDIDA) {
+                contemplated++;
+                contemplatedPeople += size;
+            }
         }
         long activeProducts = productRepository.countByActiveTrue();
         long withoutStock = productRepository.countByActiveTrueAndCurrentQuantityLessThanEqual(0);
@@ -122,7 +128,8 @@ public class CampaignAuditService {
         else if (withoutStock > 0) alerts.add(withoutStock + " item(ns) da cesta sem estoque registrado.");
 
         return new CampaignOverviewResponse(campaign, byYear, withoutCpf, inMoreThanOneYear, families.size(),
-            byCpf, byName, people, activeProducts, withoutStock, historicalRepository.findDistinctOrigins(), alerts);
+            byCpf, byName, people, contemplated, contemplatedPeople, activeProducts, withoutStock,
+            historicalRepository.findDistinctOrigins(), alerts);
     }
 
     private CampaignRegistrationResponse toRegistration(Family f, HistoryLookup history) {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import {
   Container,
@@ -111,6 +111,19 @@ function FamiliesPage() {
       .then(setProjectNames)
       .catch(() => setProjectNames([]))
   }, [])
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    const id = Number(searchParams.get('id'))
+    if (!id) return
+    familyService.getById(id)
+      .then((details) => { setSelectedFamily(details); setDetailsOpen(true) })
+      .catch(() => setError('Não foi possível abrir a família.'))
+      .finally(() => {
+        searchParams.delete('id')
+        setSearchParams(searchParams, { replace: true })
+      })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadFamilies = async () => {
     setLoading(true)

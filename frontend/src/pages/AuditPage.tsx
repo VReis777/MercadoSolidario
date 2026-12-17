@@ -181,6 +181,11 @@ function AuditPage() {
                 </Grid>
               ))}
               <Grid item xs={6} md={2}>
+                <StatCard label={`Contempladas ${campaignYear}`} value={overview.contemplatedThisCampaign}
+                  hint={`${overview.peopleInContemplatedFamilies} pessoa(s) nessas famílias`}
+                  onClick={() => navigate('/contempladas')} />
+              </Grid>
+              <Grid item xs={6} md={2}>
                 <StatCard label={`Cadastrados ${campaignYear}`} value={overview.registeredThisCampaign} hint="pela data de cadastro"
                   onClick={() => goToRegistrations(false)} />
               </Grid>
