@@ -1,6 +1,7 @@
 package com.mercadosolidario.controller;
 
 import com.mercadosolidario.dto.family.BenefitEarlySlotRequest;
+import com.mercadosolidario.dto.family.BenefitSlotRequest;
 import com.mercadosolidario.dto.family.BenefitWaiverRequest;
 import com.mercadosolidario.dto.family.FamilyCreateRequest;
 import com.mercadosolidario.dto.family.FamilyResponse;
@@ -107,6 +108,19 @@ public class FamilyController {
     public ResponseEntity<FamilyResponse> setEarlySlot(
             @PathVariable Long id, @Valid @RequestBody BenefitEarlySlotRequest request) {
         return ResponseEntity.ok(familyService.setBenefitEarlySlot(id, request.enabled()));
+    }
+
+    @PostMapping("/{id}/benefit-slot")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<FamilyResponse> setBenefitSlot(
+            @PathVariable Long id, @Valid @RequestBody BenefitSlotRequest request) {
+        return ResponseEntity.ok(familyService.setBenefitSlot(id, request.time()));
+    }
+
+    @PostMapping("/assign-benefit-slots")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public ResponseEntity<java.util.List<FamilyResponse>> assignBenefitSlots() {
+        return ResponseEntity.ok(familyService.assignBenefitSlots());
     }
 
     @GetMapping("/delivery-queue")

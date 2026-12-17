@@ -48,6 +48,7 @@ public class FamilyResponse {
     private LocalDateTime benefitCodeSentAt;
     private LocalDateTime benefitCheckedInAt;
     private Boolean benefitEarlySlot;
+    private String benefitSlotTime;
     private Boolean waivesBenefit;
     private String waivesBenefitNote;
     private LocalDateTime waivesBenefitAt;

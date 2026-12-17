@@ -68,6 +68,7 @@ public class BenefitQrService {
         String verifyUrl = verifyUrl(family.getBenefitCode());
         byte[] qrPng = pixPayloadGenerator.generateQrCodePng(verifyUrl);
         String firstName = firstName(family.getResponsibleName());
+        String slotTime = family.getBenefitSlotTime();
 
         boolean whatsappQueued = false;
         String whatsappError = null;
@@ -76,14 +77,7 @@ public class BenefitQrService {
             whatsappError = "Sem telefone cadastrado.";
         } else {
             try {
-                String message = """
-                        Olá, %s! Você foi selecionada(o) como beneficiária(o) do Mercado Solidário.
-
-                        No dia da entrega, apresente o QR Code em anexo para confirmar seu benefício.
-                        Você também pode verificar pelo link: %s
-
-                        Guarde este código com cuidado. Qualquer dúvida, responda esta mensagem.
-                        """.formatted(firstName, verifyUrl);
+                String message = benefitMessage(slotTime, null);
                 jdbcTemplate.update(
                     "INSERT INTO wa_outbox(phone, jid, message, media, scheduled_for) VALUES (?, ?, ?, ?, now())",
                     digitsOnly(family.getPhone()), jid(phone), message,
@@ -101,20 +95,10 @@ public class BenefitQrService {
             emailError = "Sem e-mail cadastrado.";
         } else {
             try {
-                String text = """
-                        Olá, %s.
-
-                        Você foi selecionada(o) como beneficiária(o) do Mercado Solidário.
-
-                        No dia da entrega, apresente o QR Code em anexo para confirmar seu benefício.
-                        Você também pode verificar pelo link:
-                        %s
-
-                        Guarde este código com cuidado.
-                        """.formatted(family.getResponsibleName(), verifyUrl);
+                String text = benefitMessage(slotTime, verifyUrl);
                 emailSender.sendWithAttachment(
                     family.getEmail().trim(),
-                    "Seu QR Code de beneficiado - Mercado Solidário",
+                    "Mercado Solidário 2026 — confirme sua vaga",
                     text,
                     "qrcode-verificacao.png",
                     qrPng,
@@ -179,6 +163,42 @@ public class BenefitQrService {
 
     private String verifyUrl(String code) {
         return frontendBaseUrl.replaceAll("/+$", "") + "/beneficiario/verificar/" + code;
+    }
+
+    /**
+     * Mensagem padrão aprovada para o disparo do QR de beneficiados.
+     * {slotTime} vira "09:00h"; sem horário atribuído, a família é orientada
+     * a confirmar o horário com a equipe. No e-mail, verifyUrl adiciona o link.
+     */
+    private String benefitMessage(String slotTime, String verifyUrl) {
+        String attendance = (slotTime != null && !slotTime.isBlank())
+            ? "•Comparecer às " + slotTime + "h no endereço da igreja."
+            : "•Comparecer no endereço da igreja no horário que será informado pela equipe.";
+        StringBuilder sb = new StringBuilder("""
+                Bom dia!
+                Você foi selecionado(a) para participar do Mercado Solidário 2026 que acontece amanhã, dia 19/12/2026.
+                Para garantir sua participação preciso que fique atento aos seguintes passos:
+
+                %s
+                •Levar sacolas de feira (pelo menos 3)
+                •Ir junto com pelo menos mais um adulto, o ideal são três pessoas pois os produtos são pesados.
+
+                Não toleramos nenhum tipo de atraso, pois existe uma programação cronometrada.
+                O não comparecimento no horário marcado cancela automaticamente sua vaga.
+
+                O endereço da igreja é : Rua Bernardo de Vasconcelos número 604 - Cascatinha
+                Ao lado da Discafer. Igreja Mevam
+
+                Não disponibilizamos transporte, nem para ida e nem volta.
+
+                Nos envie uma mensagem confirmando se entendeu todos os critérios.
+
+                Seu Código Qr para validação é:
+                """.formatted(attendance));
+        if (verifyUrl != null) {
+            sb.append("\nLink de verificação: ").append(verifyUrl).append('\n');
+        }
+        return sb.toString();
     }
 
     private String firstName(String name) {

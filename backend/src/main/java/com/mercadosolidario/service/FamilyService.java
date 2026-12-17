@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -268,6 +269,111 @@ public class FamilyService {
         return mapToResponse(family);
     }
 
+    /** Define manualmente o horário da entrega (HH:mm) de uma família contemplada. */
+    @Transactional
+    public FamilyResponse setBenefitSlot(Long id, String time) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        String normalized = (time == null || time.isBlank()) ? null : time.trim();
+        if (normalized != null && !normalized.matches("^([01]\\d|2[0-3]):[0-5]\\d$")) {
+            throw new IllegalArgumentException("Horário inválido, use HH:mm");
+        }
+        if (java.util.Objects.equals(normalized, family.getBenefitSlotTime())) {
+            return mapToResponse(family);
+        }
+        family.setBenefitSlotTime(normalized);
+        family = familyRepository.save(family);
+        auditService.logFamilyUpdated(family.getId(), family.getResponsibleName());
+        return mapToResponse(family);
+    }
+
+    /**
+     * Atribui horários automaticamente às famílias aguardando entrega.
+     * Esquema do evento: intervalos de 15 min entre 09:00 e 17:45.
+     * - Manhã (09:00–10:45, 8 horários × 3 vagas) fica reservada a quem tem
+     *   prioridade (ex.: sem WhatsApp) e a excedentes.
+     * - Demais famílias entram a partir das 11:00, 2 por horário, até 17:45.
+     * - Se lotar, volta para os horários da manhã que sobrarem e, em último
+     *   caso, estende após as 18:00.
+     */
+    @Transactional
+    public List<FamilyResponse> assignBenefitSlots() {
+        List<Family> pending = familyRepository.findByStatusInOrderByIdAsc(
+                java.util.List.of(FamilyStatus.CONTEMPLADA, FamilyStatus.EM_ATENDIMENTO))
+            .stream().filter(f -> !Boolean.TRUE.equals(f.getWaivesBenefit())).toList();
+        List<Family> early = pending.stream()
+            .filter(f -> Boolean.TRUE.equals(f.getBenefitEarlySlot())).toList();
+        List<Family> regular = pending.stream()
+            .filter(f -> !Boolean.TRUE.equals(f.getBenefitEarlySlot())).toList();
+
+        // Manhã: 09:00–10:45 (8 intervalos de 15 min), 3 vagas cada.
+        List<String> morning = slotTimes(LocalTime.of(9, 0), 8);
+        // Tarde: 11:00–17:45 (28 intervalos), 2 vagas cada.
+        List<String> day = slotTimes(LocalTime.of(11, 0), 28);
+
+        java.util.Map<String, Integer> load = new java.util.HashMap<>();
+        List<Family> deferred = new java.util.ArrayList<>();
+
+        // 1) Prioritárias primeiro nos horários da manhã.
+        for (Family family : early) {
+            if (!tryPlace(family, morning, load, 3)) deferred.add(family);
+        }
+        // 2) Excedentes da manhã + demais famílias: a partir das 11:00.
+        List<Family> rest = new java.util.ArrayList<>(deferred);
+        rest.addAll(regular);
+        List<Family> leftover = new java.util.ArrayList<>();
+        for (Family family : rest) {
+            if (!tryPlace(family, day, load, 2)) leftover.add(family);
+        }
+        // 3) Sobras voltam para a manhã nos horários que ainda têm vaga.
+        List<Family> last = new java.util.ArrayList<>();
+        for (Family family : leftover) {
+            if (!tryPlace(family, morning, load, 3)) last.add(family);
+        }
+        // 4) Último recurso: estender o turno além das 18:00, 2 por intervalo.
+        LocalTime extra = LocalTime.of(18, 0);
+        int i = 0;
+        while (i < last.size()) {
+            String time = String.format("%02d:%02d", extra.getHour(), extra.getMinute());
+            extra = extra.plusMinutes(15);
+            for (int j = 0; j < 2 && i < last.size(); j++, i++) {
+                last.get(i).setBenefitSlotTime(time);
+            }
+        }
+
+        List<Family> ordered = new java.util.ArrayList<>(pending.size());
+        ordered.addAll(early);
+        ordered.addAll(regular);
+        familyRepository.saveAll(ordered);
+        if (!ordered.isEmpty()) {
+            auditService.logFamilyUpdated(ordered.get(0).getId(),
+                ordered.size() + " família(s) com horário de entrega atribuído");
+        }
+        return ordered.stream().map(this::mapToResponse).toList();
+    }
+
+    private List<String> slotTimes(LocalTime start, int count) {
+        List<String> times = new java.util.ArrayList<>(count);
+        LocalTime t = start;
+        for (int i = 0; i < count; i++) {
+            times.add(String.format("%02d:%02d", t.getHour(), t.getMinute()));
+            t = t.plusMinutes(15);
+        }
+        return times;
+    }
+
+    private boolean tryPlace(Family family, List<String> times,
+                             java.util.Map<String, Integer> load, int capacity) {
+        for (String time : times) {
+            if (load.getOrDefault(time, 0) < capacity) {
+                family.setBenefitSlotTime(time);
+                load.merge(time, 1, Integer::sum);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Fila de entrega do dia: famílias que já fizeram check-in, em ordem de chegada. */
     @Transactional(readOnly = true)
     public List<FamilyResponse> deliveryQueue() {
@@ -403,6 +509,7 @@ public class FamilyService {
             .benefitCodeSentAt(family.getBenefitCodeSentAt())
             .benefitCheckedInAt(family.getBenefitCheckedInAt())
             .benefitEarlySlot(family.getBenefitEarlySlot())
+            .benefitSlotTime(family.getBenefitSlotTime())
             .waivesBenefit(family.getWaivesBenefit())
             .waivesBenefitNote(family.getWaivesBenefitNote())
             .waivesBenefitAt(family.getWaivesBenefitAt())

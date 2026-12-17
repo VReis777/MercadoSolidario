@@ -14,6 +14,7 @@ import {
   Stack,
   Switch,
   Table,
+  TextField,
   TableBody,
   TableCell,
   TableContainer,
@@ -55,6 +56,7 @@ function ContemplatedPage() {
   const [sending, setSending] = useState(false)
   const [sendResults, setSendResults] = useState<Map<number, BenefitQrSendItem>>(new Map())
   const [onlyPending, setOnlyPending] = useState(true)
+  const [assigning, setAssigning] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -68,10 +70,12 @@ function ContemplatedPage() {
 
   useEffect(() => { void load() }, [load])
 
-  const visible = useMemo(
-    () => (onlyPending ? families.filter((f) => f.status !== 'ATENDIDA') : families),
-    [families, onlyPending],
-  )
+  const visible = useMemo(() => {
+    const list = onlyPending ? families.filter((f) => f.status !== 'ATENDIDA') : families
+    return [...list].sort((a, b) =>
+      (a.benefitSlotTime ?? '99:99').localeCompare(b.benefitSlotTime ?? '99:99')
+      || a.responsibleName.localeCompare(b.responsibleName, 'pt-BR'))
+  }, [families, onlyPending])
 
   const contemplatedCount = families.filter((f) => f.status === 'CONTEMPLADA').length
   const inServiceCount = families.filter((f) => f.status === 'EM_ATENDIMENTO').length
@@ -116,6 +120,32 @@ function ContemplatedPage() {
     }
   }
 
+  const assignSlots = async () => {
+    if (assigning) return
+    setAssigning(true)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await familyService.assignBenefitSlots()
+      const byId = new Map(updated.map((f) => [f.id, f]))
+      setFamilies((current) => current.map((f) => byId.get(f.id) ?? f))
+      setMessage(`${updated.length} família(s) com horário atribuído. Confira a coluna "Horário" antes de enviar os QR Codes.`)
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Não foi possível atribuir os horários.'))
+    } finally {
+      setAssigning(false)
+    }
+  }
+
+  const updateSlot = async (family: Family, time: string) => {
+    try {
+      const updated = await familyService.setBenefitSlot(family.id, time || null)
+      setFamilies((current) => current.map((f) => (f.id === updated.id ? updated : f)))
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Não foi possível salvar o horário.'))
+    }
+  }
+
   const toggleEarlySlot = async (family: Family) => {
     try {
       const updated = await familyService.setEarlySlot(family.id, !family.benefitEarlySlot)
@@ -133,8 +163,9 @@ function ContemplatedPage() {
   return (
     <PageShell title="Famílias Contempladas">
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Quem entrou no benefício neste ciclo. Selecione e envie o QR Code por WhatsApp e e-mail.
-        Quem não receber precisa de ligação — marque a prioridade de horário para os primeiros horários da entrega.
+        Quem entrou no benefício neste ciclo. Clique em "Atribuir horários" para montar a tabela do dia
+        (manhã reservada a quem tem prioridade, demais a partir das 11h), confira/ajuste a coluna "Horário"
+        e então selecione e envie o QR Code por WhatsApp e e-mail. Quem não receber precisa de ligação.
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -194,6 +225,13 @@ function ContemplatedPage() {
             label="Só pendentes de entrega"
           />
           <Button
+            variant="outlined"
+            onClick={assignSlots}
+            disabled={assigning || contemplatedCount + inServiceCount === 0}
+          >
+            {assigning ? 'Atribuindo…' : 'Atribuir horários'}
+          </Button>
+          <Button
             variant="contained"
             startIcon={sending ? <CircularProgress size={20} color="inherit" /> : <SendIcon />}
             onClick={sendQr}
@@ -219,7 +257,8 @@ function ContemplatedPage() {
                   <TableCell align="right">Pessoas</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell>QR enviado</TableCell>
-                  <TableCell>1º horário</TableCell>
+                  <TableCell>Horário</TableCell>
+                  <TableCell>Prioridade</TableCell>
                   <TableCell />
                 </TableRow>
               </TableHead>
@@ -250,6 +289,16 @@ function ContemplatedPage() {
                             {!result.emailSent && result.emailError ? ` E-mail: ${result.emailError}` : ''}
                           </Typography>
                         )}
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type="time"
+                          size="small"
+                          value={f.benefitSlotTime ?? ''}
+                          onChange={(e) => void updateSlot(f, e.target.value)}
+                          inputProps={{ step: 900 }}
+                          sx={{ width: 110 }}
+                        />
                       </TableCell>
                       <TableCell>
                         <Tooltip title={f.benefitEarlySlot ? 'Remover prioridade de horário' : 'Marcar para os primeiros horários (ex.: sem WhatsApp)'}>

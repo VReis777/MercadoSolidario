@@ -114,6 +114,9 @@ public class Family {
     @Column(name = "benefit_early_slot")
     private Boolean benefitEarlySlot = false;
 
+    @Column(name = "benefit_slot_time", length = 5)
+    private String benefitSlotTime;
+
     @Column(name = "waives_benefit")
     private Boolean waivesBenefit = false;
 
