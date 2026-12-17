@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -27,6 +26,9 @@ import SendIcon from '@mui/icons-material/Send'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import PhoneIcon from '@mui/icons-material/Phone'
 import PageShell from '../components/PageShell'
+import FamilyDetails from '../components/FamilyDetails'
+import FamilyForm from '../components/FamilyForm'
+import { useAuth } from '../auth/AuthContext'
 import familyService, { BenefitQrSendItem } from '../services/familyService'
 import { Family } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
@@ -47,8 +49,11 @@ const STATUS_COLORS: Record<string, 'warning' | 'info' | 'success'> = {
 // WhatsApp/e-mail, lista de quem precisa de ligação (sem WhatsApp)
 // e marcação de prioridade para os primeiros horários da entrega.
 function ContemplatedPage() {
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const [families, setFamilies] = useState<Family[]>([])
+  const [detailsFamily, setDetailsFamily] = useState<Family | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -144,6 +149,21 @@ function ContemplatedPage() {
     } catch (e) {
       setError(getApiErrorMessage(e, 'Não foi possível salvar o horário.'))
     }
+  }
+
+  const handleView = async (family: Family) => {
+    try {
+      const details = await familyService.getById(family.id)
+      setDetailsFamily(details)
+      setDetailsOpen(true)
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Não foi possível abrir os detalhes da família.'))
+    }
+  }
+
+  const handleDetailsEdit = () => {
+    setDetailsOpen(false)
+    setFormOpen(true)
   }
 
   const toggleEarlySlot = async (family: Family) => {
@@ -310,7 +330,7 @@ function ContemplatedPage() {
                         </Tooltip>
                       </TableCell>
                       <TableCell>
-                        <IconButton size="small" onClick={() => navigate(`/familias?id=${f.id}`)} aria-label="Ver família">
+                        <IconButton size="small" onClick={() => void handleView(f)} aria-label="Ver família">
                           <VisibilityIcon fontSize="small" />
                         </IconButton>
                       </TableCell>
@@ -322,6 +342,22 @@ function ContemplatedPage() {
           </TableContainer>
         )}
       </Paper>
+
+      <FamilyDetails
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        family={detailsFamily}
+        onEdit={handleDetailsEdit}
+        onUpdated={() => void load()}
+        userRoles={user?.roles || []}
+      />
+
+      <FamilyForm
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        onSuccess={() => { setFormOpen(false); void load() }}
+        family={detailsFamily}
+      />
     </PageShell>
   )
 }
