@@ -7,10 +7,13 @@ import com.mercadosolidario.dto.stock.ProductResponse;
 import com.mercadosolidario.dto.stock.ProductStatusRequest;
 import com.mercadosolidario.dto.stock.StockMovementResponse;
 import com.mercadosolidario.service.BasketItemImportService;
+import com.mercadosolidario.service.BasketQuantityService;
 import com.mercadosolidario.service.StockService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +27,7 @@ public class ProductController {
 
     private final StockService stockService;
     private final BasketItemImportService basketItemImportService;
+    private final BasketQuantityService basketQuantityService;
 
     @PostMapping(value = "/import/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
@@ -35,6 +39,23 @@ public class ProductController {
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
     public BasketImportResult confirmImport(@RequestParam("file") MultipartFile file) {
         return basketItemImportService.confirm(file);
+    }
+
+    @GetMapping("/basket-quantities.xlsx")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public ResponseEntity<byte[]> exportBasketQuantities() {
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=cesta-quantidades.xlsx")
+            .contentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .body(basketQuantityService.exportWorkbook());
+    }
+
+    @PostMapping(value = "/basket-quantities/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public BasketQuantityService.BasketQuantityImportResult importBasketQuantities(
+            @RequestParam("file") MultipartFile file) {
+        return basketQuantityService.importWorkbook(file);
     }
 
     @GetMapping

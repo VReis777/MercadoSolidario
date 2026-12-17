@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Alert, Box, Button, Chip, CircularProgress, Grid, Paper, Stack, Table, TableBody, TableCell,
@@ -6,6 +6,7 @@ import {
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import UploadIcon from '@mui/icons-material/Upload'
+import DownloadIcon from '@mui/icons-material/Download'
 import stockService, { Product } from '../../services/stockService'
 import { getApiErrorMessage } from '../../utils/apiError'
 import BasketImportDialog from './BasketImportDialog'
@@ -28,6 +29,49 @@ function BasketTab({ canEdit, onChanged }: Props) {
   const [formError, setFormError] = useState('')
   const [success, setSuccess] = useState('')
   const [importOpen, setImportOpen] = useState(false)
+  const [qtyBusy, setQtyBusy] = useState(false)
+  const [qtyMessage, setQtyMessage] = useState('')
+  const [qtyError, setQtyError] = useState('')
+  const qtyFileRef = useRef<HTMLInputElement>(null)
+
+  const downloadQuantities = async () => {
+    setQtyBusy(true)
+    setQtyError('')
+    try {
+      const blob = await stockService.downloadBasketQuantities()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'cesta-quantidades.xlsx'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      setQtyMessage('Planilha baixada. Preencha a coluna "Quantidade por família" e envie de volta.')
+    } catch (e) {
+      setQtyError(getApiErrorMessage(e, 'Não foi possível baixar a planilha.'))
+    } finally {
+      setQtyBusy(false)
+    }
+  }
+
+  const uploadQuantities = async (file: File) => {
+    setQtyBusy(true)
+    setQtyError('')
+    setQtyMessage('')
+    try {
+      const result = await stockService.importBasketQuantities(file)
+      setQtyMessage(`${result.updated} item(ns) atualizado(s).${result.errors.length ? ` ${result.errors.length} linha(s) com problema:` : ''}`)
+      if (result.errors.length) setQtyError(result.errors.join(' '))
+      await load()
+      onChanged()
+    } catch (e) {
+      setQtyError(getApiErrorMessage(e, 'Não foi possível importar a planilha.'))
+    } finally {
+      setQtyBusy(false)
+      if (qtyFileRef.current) qtyFileRef.current.value = ''
+    }
+  }
 
   const load = async () => {
     setLoading(true)
@@ -87,10 +131,25 @@ function BasketTab({ canEdit, onChanged }: Props) {
         <Paper sx={{ p: 2 }} component="form" onSubmit={submit}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }} flexWrap="wrap" gap={1}>
             <Typography variant="h6">Acrescentar item</Typography>
+            <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadQuantities} disabled={qtyBusy}>
+              Baixar planilha de quantidades
+            </Button>
+            <Button variant="outlined" startIcon={<UploadIcon />} onClick={() => qtyFileRef.current?.click()} disabled={qtyBusy}>
+              Enviar quantidades (.xlsx)
+            </Button>
+            <input
+              ref={qtyFileRef}
+              type="file"
+              accept=".xlsx"
+              hidden
+              onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadQuantities(file) }}
+            />
             <Button variant="outlined" startIcon={<UploadIcon />} onClick={() => setImportOpen(true)}>
               Importar COMANDA (.xlsx)
             </Button>
           </Stack>
+          {qtyMessage && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setQtyMessage('')}>{qtyMessage}</Alert>}
+          {qtyError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setQtyError('')}>{qtyError}</Alert>}
           <Grid container spacing={2}>
             <Grid item xs={12} md={4}>
               <TextField size="small" fullWidth required label="Nome do item" value={form.name}

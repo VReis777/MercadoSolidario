@@ -46,6 +46,7 @@ public class FamilyResponse {
     private String referralCoordinator;
     private String benefitCode;
     private LocalDateTime benefitCodeSentAt;
+    private LocalDateTime benefitCheckedInAt;
     private Boolean waivesBenefit;
     private String waivesBenefitNote;
     private LocalDateTime waivesBenefitAt;

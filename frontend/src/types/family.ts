@@ -30,6 +30,7 @@ export interface Family {
   referralCoordinator?: string
   benefitCode?: string
   benefitCodeSentAt?: string
+  benefitCheckedInAt?: string
   waivesBenefit?: boolean
   waivesBenefitNote?: string
   waivesBenefitAt?: string

@@ -245,6 +245,13 @@ public class FamilyService {
         return updateStatus(id, FamilyStatus.ATENDIDA);
     }
 
+    /** Fila de entrega do dia: famílias que já fizeram check-in, em ordem de chegada. */
+    @Transactional(readOnly = true)
+    public List<FamilyResponse> deliveryQueue() {
+        return familyRepository.findDeliveryQueue(FamilyStatus.EM_ATENDIMENTO)
+            .stream().map(this::mapToResponse).toList();
+    }
+
     /** Contemplação direta: a equipe marca quem entra no benefício com certeza. */
     @Transactional
     public FamilyResponse contemplate(Long id) {
@@ -304,6 +311,9 @@ public class FamilyService {
         }
 
         family.setStatus(newStatus);
+        if (newStatus == FamilyStatus.EM_ATENDIMENTO) {
+            family.setBenefitCheckedInAt(LocalDateTime.now());
+        }
         family = familyRepository.save(family);
         return mapToResponse(family);
     }
@@ -368,6 +378,7 @@ public class FamilyService {
             .referralCoordinator(family.getReferralCoordinator())
             .benefitCode(family.getBenefitCode())
             .benefitCodeSentAt(family.getBenefitCodeSentAt())
+            .benefitCheckedInAt(family.getBenefitCheckedInAt())
             .waivesBenefit(family.getWaivesBenefit())
             .waivesBenefitNote(family.getWaivesBenefitNote())
             .waivesBenefitAt(family.getWaivesBenefitAt())

@@ -31,6 +31,7 @@ export interface Family {
   referralCoordinator?: string
   benefitCode?: string
   benefitCodeSentAt?: string
+  benefitCheckedInAt?: string
   waivesBenefit?: boolean
   waivesBenefitNote?: string
   waivesBenefitAt?: string
@@ -203,6 +204,16 @@ const familyService = {
 
   benefitComplete: async (id: number): Promise<Family> => {
     const response = await api.post<Family>(`/families/${id}/benefit-complete`)
+    return response.data
+  },
+
+  deliveryQueue: async (): Promise<Family[]> => {
+    const response = await api.get<Family[]>('/families/delivery-queue')
+    return response.data
+  },
+
+  deliverBenefit: async (id: number, items: { productId: number; quantity: number }[], observation?: string): Promise<{ distributionId?: number; familyStatus: string }> => {
+    const response = await api.post(`/families/${id}/benefit-deliver`, { items, observation })
     return response.data
   },
 

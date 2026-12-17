@@ -1,5 +1,7 @@
 package com.mercadosolidario.service;
 
+import com.mercadosolidario.dto.benefit.BenefitDeliveryRequest;
+import com.mercadosolidario.dto.benefit.BenefitDeliveryResponse;
 import com.mercadosolidario.dto.distribution.*;
 import com.mercadosolidario.exception.ConflictException;
 import com.mercadosolidario.exception.InsufficientStockException;
@@ -31,6 +33,7 @@ public class DistributionService {
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
     private final StockService stockService;
+    private final AuditService auditService;
 
     @Transactional
     public DistributionResponse create(CreateDistributionRequest request) {
@@ -126,6 +129,48 @@ public class DistributionService {
         audit("DISTRIBUTION_CONFIRMED", saved.getId(), username, auditDetails);
         saved.setItems(savedItems);
         return toResponse(saved);
+    }
+
+    /**
+     * Entrega do dia da corrida: família com check-in (EM_ATENDIMENTO) recebe a cesta
+     * com as quantidades informadas (baixa de estoque) e é marcada como ATENDIDA.
+     */
+    @Transactional
+    public BenefitDeliveryResponse deliverBenefit(Long familyId, BenefitDeliveryRequest request) {
+        Family family = familyRepository.findById(familyId)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        if (family.getStatus() != FamilyStatus.EM_ATENDIMENTO) {
+            throw new ConflictException(
+                "Só é possível registrar a entrega de família que fez check-in (status atual: "
+                    + family.getStatus() + ").");
+        }
+        if (family.getBenefitCode() == null || family.getBenefitCode().isBlank()) {
+            throw new ConflictException("Esta família não possui QR Code de beneficiado.");
+        }
+
+        String previousStatus = family.getStatus().name();
+        List<DistributionItemRequest> items = request.items() == null ? List.of()
+            : request.items().stream()
+                .filter(item -> item.getQuantity() != null && item.getQuantity() > 0)
+                .toList();
+
+        Long distributionId = null;
+        if (!items.isEmpty()) {
+            CreateDistributionRequest create = new CreateDistributionRequest();
+            create.setFamilyId(familyId);
+            create.setItems(items);
+            String observation = trimToNull(request.observation());
+            create.setObservation(observation != null ? observation
+                : "Entrega de beneficiado — Mercado Solidário");
+            create.setReference("benefit-" + familyId);
+            create.setIdempotencyKey("benefit-delivery-" + familyId);
+            distributionId = create(create).id();
+        }
+
+        family.setStatus(FamilyStatus.ATENDIDA);
+        familyRepository.save(family);
+        auditService.logFamilyStatusChanged(familyId, previousStatus, FamilyStatus.ATENDIDA.name());
+        return new BenefitDeliveryResponse(distributionId, family.getStatus().name());
     }
 
     @Transactional(readOnly = true)

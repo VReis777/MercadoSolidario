@@ -115,6 +115,18 @@ const stockService = {
     const response = await api.post<StockMovement>('/stock/movements', request)
     return response.data
   },
+  downloadBasketQuantities: async (): Promise<Blob> => {
+    const response = await api.get('/products/basket-quantities.xlsx', { responseType: 'blob' })
+    return response.data as Blob
+  },
+  importBasketQuantities: async (file: File): Promise<{ updated: number; errors: string[] }> => {
+    const form = new FormData()
+    form.append('file', file)
+    const response = await api.post('/products/basket-quantities/import', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    return response.data
+  },
   exportWorkbook: async (): Promise<Blob> => {
     const response = await api.get('/stock/export', { responseType: 'blob' })
     return response.data

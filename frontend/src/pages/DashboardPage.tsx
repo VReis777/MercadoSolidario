@@ -46,6 +46,7 @@ import {
   DirectionsRun as DirectionsRunIcon,
   EmojiEvents as EmojiEventsIcon,
   QrCodeScanner as QrCodeScannerIcon,
+  ShoppingBasket as ShoppingBasketIcon,
   Public as PublicIcon,
 } from '@mui/icons-material'
 import { styled } from '@mui/material/styles'
@@ -260,6 +261,13 @@ function DashboardPage() {
       requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
     },
     {
+      id: 'delivery',
+      title: 'Entrega da Cesta',
+      description: 'Fila de famílias no dia da entrega e baixa da cesta',
+      icon: <ShoppingBasketIcon />,
+      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+    },
+    {
       id: 'users',
       title: 'Usuários',
       description: 'Cadastrar pessoas e enviar convites de acesso',
@@ -319,6 +327,8 @@ function DashboardPage() {
                 navigate('/colocados')
               } else if (module.id === 'benefit-verify') {
                 navigate('/verificar-familia')
+              } else if (module.id === 'delivery') {
+                navigate('/cesta')
               } else if (module.id === 'users') {
                 navigate('/admin/usuarios')
               }

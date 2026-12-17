@@ -7,6 +7,8 @@ import com.mercadosolidario.dto.family.FamilySearchRequest;
 import com.mercadosolidario.dto.family.FamilyUpdateRequest;
 import com.mercadosolidario.dto.distribution.DistributionResponse;
 import com.mercadosolidario.model.enums.FamilyStatus;
+import com.mercadosolidario.dto.benefit.BenefitDeliveryRequest;
+import com.mercadosolidario.dto.benefit.BenefitDeliveryResponse;
 import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrResponse;
 import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrSendItem;
 import com.mercadosolidario.dto.benefit.BenefitQrDtos.BenefitQrSendRequest;
@@ -91,6 +93,19 @@ public class FamilyController {
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
     public ResponseEntity<FamilyResponse> benefitCheckin(@PathVariable Long id) {
         return ResponseEntity.ok(familyService.benefitCheckin(id));
+    }
+
+    @GetMapping("/delivery-queue")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<java.util.List<FamilyResponse>> deliveryQueue() {
+        return ResponseEntity.ok(familyService.deliveryQueue());
+    }
+
+    @PostMapping("/{id}/benefit-deliver")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<BenefitDeliveryResponse> benefitDeliver(
+            @PathVariable Long id, @Valid @RequestBody BenefitDeliveryRequest request) {
+        return ResponseEntity.ok(distributionService.deliverBenefit(id, request));
     }
 
     @PostMapping("/{id}/benefit-complete")
