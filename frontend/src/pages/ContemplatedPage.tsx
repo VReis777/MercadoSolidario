@@ -47,14 +47,14 @@ const STATUS_COLORS: Record<string, 'warning' | 'info' | 'success'> = {
   ATENDIDA: 'success',
 }
 
-// Horários válidos do evento: 09:00–17:45 de 15 em 15, mais 18:00 (coringa).
+// Horários válidos do evento: 09:00–18:45 de 15 em 15, mais 19:00 (coringa).
 const SLOT_OPTIONS: string[] = (() => {
   const pad = (n: number) => String(n).padStart(2, '0')
   const opts: string[] = []
-  for (let h = 9; h <= 17; h++) {
+  for (let h = 9; h <= 18; h++) {
     for (const m of [0, 15, 30, 45]) opts.push(`${pad(h)}:${pad(m)}`)
   }
-  opts.push('18:00')
+  opts.push('19:00')
   return opts
 })()
 
