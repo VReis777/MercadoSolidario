@@ -504,9 +504,18 @@ public class FamilyService {
             throw new IllegalArgumentException(
                 "Transição de status inválida: " + currentStatus + " -> " + newStatus);
         }
-        assertCanAdvanceTriage(family, newStatus);
+        // Bloqueio de triagem só barra quem está antes da aprovação tentando
+        // avançar — não impede reverter uma contemplação feita por engano.
+        if (currentStatus == FamilyStatus.CADASTRADA || currentStatus == FamilyStatus.EM_ANALISE) {
+            assertCanAdvanceTriage(family, newStatus);
+        }
 
         family.setStatus(newStatus);
+        // Ao voltar de CONTEMPLADA, libera o horário para não travar a vaga.
+        if (currentStatus == FamilyStatus.CONTEMPLADA
+                && (newStatus == FamilyStatus.APROVADA || newStatus == FamilyStatus.EM_ANALISE)) {
+            family.setBenefitSlotTime(null);
+        }
         if (newStatus == FamilyStatus.EM_ATENDIMENTO) {
             family.setBenefitCheckedInAt(LocalDateTime.now());
         }
@@ -545,7 +554,9 @@ public class FamilyService {
                 return to == FamilyStatus.CONTEMPLADA || to == FamilyStatus.EM_ATENDIMENTO
                     || to == FamilyStatus.INATIVA;
             case CONTEMPLADA:
-                return to == FamilyStatus.EM_ATENDIMENTO || to == FamilyStatus.ATENDIDA;
+                // Permite desfazer uma contemplação feita por engano.
+                return to == FamilyStatus.EM_ATENDIMENTO || to == FamilyStatus.ATENDIDA
+                    || to == FamilyStatus.APROVADA || to == FamilyStatus.EM_ANALISE;
             case EM_ATENDIMENTO:
                 return to == FamilyStatus.ATENDIDA || to == FamilyStatus.CONTEMPLADA;
             case ATENDIDA:
