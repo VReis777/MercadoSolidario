@@ -37,9 +37,9 @@ function StatCard({ label, value, hint, onClick }: { label: string; value: strin
         onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } } : {})}
     >
       <CardContent sx={{ textAlign: 'center', py: 1.5, '&:last-child': { pb: 1.5 } }}>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>{label}</Typography>
-        <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main', lineHeight: 1.2 }}>{value}</Typography>
-        {hint && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{hint}</Typography>}
+        <Typography variant="body2" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>{label}</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700, fontSize: '1.75rem', color: 'primary.main', lineHeight: 1.2 }}>{value}</Typography>
+        {hint && <Typography variant="body2" color="text.secondary" sx={{ display: 'block' }}>{hint}</Typography>}
       </CardContent>
     </Card>
   )
