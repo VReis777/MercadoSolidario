@@ -24,6 +24,7 @@ import {
 import { Block as BlockIcon, DeleteOutline as DeleteIcon, Search as SearchIcon } from '@mui/icons-material'
 import PageShell from '../components/PageShell'
 import blockedPhoneService, { BlockedSearchResult } from '../services/blockedPhoneService'
+import { maskCpf } from '../utils/cpf'
 
 function BlockedPage() {
   const [query, setQuery] = useState('')
@@ -141,7 +142,21 @@ function BlockedPage() {
               )}
               {results.map((r, i) => (
                 <TableRow key={`${r.name}-${r.phone}-${i}`} hover>
-                  <TableCell>{r.name}</TableCell>
+                  <TableCell>
+                    <Typography variant="body2" fontWeight={600}>{r.name}</Typography>
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      CPF: {maskCpf(r.cpf)}
+                      {r.householdSize ? ` · ${r.householdSize} na família` : ''}
+                      {r.income != null
+                        ? ` · Renda ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.income)}`
+                        : ''}
+                    </Typography>
+                    {r.address && (
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {r.address}
+                      </Typography>
+                    )}
+                  </TableCell>
                   <TableCell>{r.phone || '—'}</TableCell>
                   <TableCell>
                     {r.source}

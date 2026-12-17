@@ -3,6 +3,10 @@ import api from './api'
 export interface BlockedSearchResult {
   name: string
   phone: string | null
+  cpf: string | null
+  address: string | null
+  householdSize: number | null
+  income: number | null
   source: string
   blocked: boolean
 }

@@ -98,7 +98,8 @@ public class BlockedPhoneService {
         for (Family f : familyRepository.findAll()) {
             if (matches(f.getResponsibleName(), f.getPhone(), nameNeedle, digitsNeedle)) {
                 results.add(new BlockedSearchResult(
-                    f.getResponsibleName(), f.getPhone(),
+                    f.getResponsibleName(), f.getPhone(), f.getCpf(), f.getAddress(),
+                    f.getHouseholdSize(), f.getTotalIncome(),
                     "Cadastro 2026 · " + f.getStatus(),
                     blocked.contains(normalize(f.getPhone()))));
             }
@@ -106,7 +107,8 @@ public class BlockedPhoneService {
         for (HistoricalBeneficiary h : historicalRepository.findAll()) {
             if (matches(h.getFullName(), h.getPhone(), nameNeedle, digitsNeedle)) {
                 results.add(new BlockedSearchResult(
-                    h.getFullName(), h.getPhone(),
+                    h.getFullName(), h.getPhone(), h.getCpf(), h.getAddress(),
+                    h.getHouseholdSize(), null,
                     "Contemplada " + h.getCampaignYear(),
                     blocked.contains(normalize(h.getPhone()))));
             }
@@ -183,6 +185,9 @@ public class BlockedPhoneService {
             .trim();
     }
 
-    public record BlockedSearchResult(String name, String phone, String source, boolean blocked) {
+    public record BlockedSearchResult(
+        String name, String phone, String cpf, String address,
+        Integer householdSize, java.math.BigDecimal income,
+        String source, boolean blocked) {
     }
 }
