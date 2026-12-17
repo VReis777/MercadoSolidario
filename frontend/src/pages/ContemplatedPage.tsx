@@ -124,7 +124,10 @@ function ContemplatedPage() {
     setError('')
     setMessage('')
     try {
-      const results = await familyService.sendBenefitQr(Array.from(selected))
+      // Envia na ordem da lista (horário da entrega, 09:00 primeiro)
+      const order = new Map(visible.map((f, i) => [f.id, i]))
+      const ids = Array.from(selected).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
+      const results = await familyService.sendBenefitQr(ids)
       const map = new Map<number, BenefitQrSendItem>()
       results.forEach((r) => map.set(r.familyId, r))
       setSendResults(map)
