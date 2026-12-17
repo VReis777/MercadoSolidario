@@ -289,10 +289,10 @@ public class FamilyService {
 
     /**
      * Atribui horários automaticamente às famílias aguardando entrega.
-     * Esquema do evento: intervalos de 15 min entre 09:00 e 17:45.
-     * - Manhã (09:00–10:45, 8 horários × 3 vagas) fica reservada a quem tem
-     *   prioridade (ex.: sem WhatsApp) e a excedentes.
-     * - Demais famílias entram a partir das 11:00, 2 por horário, até 17:45.
+     * Esquema do evento: intervalos de 15 min, 3 famílias por horário.
+     * - Manhã (09:00–10:45, 8 horários) fica reservada a quem tem prioridade
+     *   (ex.: sem WhatsApp) e a excedentes.
+     * - Demais famílias entram a partir das 11:00 até 17:45.
      * - Se lotar, volta para os horários da manhã que sobrarem e, em último
      *   caso, estende após as 18:00.
      */
@@ -308,7 +308,7 @@ public class FamilyService {
 
         // Manhã: 09:00–10:45 (8 intervalos de 15 min), 3 vagas cada.
         List<String> morning = slotTimes(LocalTime.of(9, 0), 8);
-        // Tarde: 11:00–17:45 (28 intervalos), 2 vagas cada.
+        // Tarde: 11:00–17:45 (28 intervalos), 3 vagas cada.
         List<String> day = slotTimes(LocalTime.of(11, 0), 28);
 
         java.util.Map<String, Integer> load = new java.util.HashMap<>();
@@ -323,20 +323,20 @@ public class FamilyService {
         rest.addAll(regular);
         List<Family> leftover = new java.util.ArrayList<>();
         for (Family family : rest) {
-            if (!tryPlace(family, day, load, 2)) leftover.add(family);
+            if (!tryPlace(family, day, load, 3)) leftover.add(family);
         }
         // 3) Sobras voltam para a manhã nos horários que ainda têm vaga.
         List<Family> last = new java.util.ArrayList<>();
         for (Family family : leftover) {
             if (!tryPlace(family, morning, load, 3)) last.add(family);
         }
-        // 4) Último recurso: estender o turno além das 18:00, 2 por intervalo.
+        // 4) Último recurso: estender o turno além das 18:00, 3 por intervalo.
         LocalTime extra = LocalTime.of(18, 0);
         int i = 0;
         while (i < last.size()) {
             String time = String.format("%02d:%02d", extra.getHour(), extra.getMinute());
             extra = extra.plusMinutes(15);
-            for (int j = 0; j < 2 && i < last.size(); j++, i++) {
+            for (int j = 0; j < 3 && i < last.size(); j++, i++) {
                 last.get(i).setBenefitSlotTime(time);
             }
         }
@@ -350,6 +350,55 @@ public class FamilyService {
                 ordered.size() + " família(s) com horário de entrega atribuído");
         }
         return ordered.stream().map(this::mapToResponse).toList();
+    }
+
+    /**
+     * Atribui o próximo horário livre no momento da contemplação:
+     * quem tem prioridade vai para a manhã (09:00–10:45); as demais entram
+     * a partir das 11:00. Tudo com 3 famílias por intervalo de 15 min.
+     */
+    private void autoAssignBenefitSlot(Family family) {
+        if (family.getBenefitSlotTime() != null && !family.getBenefitSlotTime().isBlank()) {
+            return;
+        }
+        java.util.Map<String, Integer> load = new java.util.HashMap<>();
+        for (Family other : familyRepository.findByBenefitSlotTimeIsNotNull()) {
+            if (java.util.Objects.equals(other.getId(), family.getId())
+                    || Boolean.TRUE.equals(other.getWaivesBenefit())) {
+                continue;
+            }
+            FamilyStatus s = other.getStatus();
+            if (s == FamilyStatus.CONTEMPLADA || s == FamilyStatus.EM_ATENDIMENTO || s == FamilyStatus.ATENDIDA) {
+                load.merge(other.getBenefitSlotTime(), 1, Integer::sum);
+            }
+        }
+
+        List<String> morning = slotTimes(LocalTime.of(9, 0), 8);
+        List<String> day = slotTimes(LocalTime.of(11, 0), 28);
+        List<String> preferred = new java.util.ArrayList<>(morning.size() + day.size());
+        if (Boolean.TRUE.equals(family.getBenefitEarlySlot())) {
+            preferred.addAll(morning);
+            preferred.addAll(day);
+        } else {
+            preferred.addAll(day);
+            preferred.addAll(morning);
+        }
+
+        for (String time : preferred) {
+            if (load.getOrDefault(time, 0) < 3) {
+                family.setBenefitSlotTime(time);
+                return;
+            }
+        }
+        LocalTime extra = LocalTime.of(18, 0);
+        while (true) {
+            String time = String.format("%02d:%02d", extra.getHour(), extra.getMinute());
+            if (load.getOrDefault(time, 0) < 3) {
+                family.setBenefitSlotTime(time);
+                return;
+            }
+            extra = extra.plusMinutes(15);
+        }
     }
 
     private List<String> slotTimes(LocalTime start, int count) {
@@ -397,6 +446,7 @@ public class FamilyService {
         }
         auditService.logFamilyStatusChanged(id, current.name(), FamilyStatus.CONTEMPLADA.name());
         family.setStatus(FamilyStatus.CONTEMPLADA);
+        autoAssignBenefitSlot(family);
         family = familyRepository.save(family);
         return mapToResponse(family);
     }

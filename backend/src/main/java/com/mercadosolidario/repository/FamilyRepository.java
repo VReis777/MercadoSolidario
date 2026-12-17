@@ -51,6 +51,8 @@ public interface FamilyRepository extends JpaRepository<Family, Long> {
 
     List<Family> findByStatusInOrderByIdAsc(java.util.Collection<FamilyStatus> statuses);
 
+    List<Family> findByBenefitSlotTimeIsNotNull();
+
     @Query("SELECT f FROM Family f WHERE f.householdSize >= :minSize")
     List<Family> findByHouseholdSizeGreaterThanEqual(@Param("minSize") Integer minSize);
 
