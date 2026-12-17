@@ -10,10 +10,12 @@ import {
   Grid,
   IconButton,
   Paper,
+  Select,
+  MenuItem,
   Stack,
   Switch,
   Table,
-  TextField,
+
   TableBody,
   TableCell,
   TableContainer,
@@ -44,6 +46,17 @@ const STATUS_COLORS: Record<string, 'warning' | 'info' | 'success'> = {
   EM_ATENDIMENTO: 'info',
   ATENDIDA: 'success',
 }
+
+// Horários válidos do evento: 09:00–17:45 de 15 em 15, mais 18:00 (coringa).
+const SLOT_OPTIONS: string[] = (() => {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const opts: string[] = []
+  for (let h = 9; h <= 17; h++) {
+    for (const m of [0, 15, 30, 45]) opts.push(`${pad(h)}:${pad(m)}`)
+  }
+  opts.push('18:00')
+  return opts
+})()
 
 // Famílias contempladas do ciclo: envio em massa do QR Code por
 // WhatsApp/e-mail, lista de quem precisa de ligação (sem WhatsApp)
@@ -318,14 +331,19 @@ function ContemplatedPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <TextField
-                          type="time"
+                        <Select
                           size="small"
+                          displayEmpty
                           value={f.benefitSlotTime ?? ''}
                           onChange={(e) => void updateSlot(f, e.target.value)}
-                          inputProps={{ step: 900 }}
-                          sx={{ width: 110 }}
-                        />
+                          renderValue={(value) => (value ? `${value}h` : '—')}
+                          sx={{ minWidth: 92 }}
+                        >
+                          <MenuItem value="">Sem horário</MenuItem>
+                          {SLOT_OPTIONS.map((time) => (
+                            <MenuItem key={time} value={time}>{time}h</MenuItem>
+                          ))}
+                        </Select>
                       </TableCell>
                       <TableCell>
                         <Tooltip title={f.benefitEarlySlot ? 'Remover prioridade de horário' : 'Marcar para os primeiros horários (ex.: sem WhatsApp)'}>
