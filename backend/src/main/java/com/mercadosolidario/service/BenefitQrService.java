@@ -176,7 +176,7 @@ public class BenefitQrService {
             : "•Comparecer no endereço da igreja no horário que será informado pela equipe.";
         StringBuilder sb = new StringBuilder("""
                 Bom dia!
-                Você foi selecionado(a) para participar do Mercado Solidário 2026 que acontece amanhã, dia 19/12/2026.
+                Você foi selecionado(a) para participar do Mercado Solidário 2026 que acontece neste sábado, dia 19/12/2026.
                 Para garantir sua participação preciso que fique atento aos seguintes passos:
 
                 %s
