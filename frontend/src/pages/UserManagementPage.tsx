@@ -26,7 +26,9 @@ import {
   Typography,
 } from '@mui/material';
 import AddTaskIcon from '@mui/icons-material/AddTask';
+import BlockIcon from '@mui/icons-material/Block';
 import CheckIcon from '@mui/icons-material/Check';
+import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { userAccountService, type AssignableRole } from '../services/userAccountService';
 import taskService, { type AssignableUser, type StaffTask } from '../services/taskService';
@@ -142,14 +144,26 @@ function UserManagementPage() {
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
       <Stack spacing={3}>
-        <Box>
-          <Typography component="h1" variant="h4" sx={{ color: 'primary.main', fontWeight: 700 }}>
-            Cadastrar pessoa
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            O perfil é criado com a senha temporária padrão. Ela não libera o sistema: no primeiro login, um link individual
-            (válido por 30 minutos e de uso único) é enviado ao e-mail cadastrado para a pessoa criar a própria senha, com no mínimo 8 caracteres.
-          </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap' }}>
+          <Box>
+            <Typography component="h1" variant="h4" sx={{ color: 'primary.main', fontWeight: 700 }}>
+              Cadastrar pessoa
+            </Typography>
+            <Typography color="text.secondary" sx={{ mt: 1 }}>
+              O perfil é criado com a senha temporária padrão. Ela não libera o sistema: no primeiro login, um link individual
+              (válido por 30 minutos e de uso único) é enviado ao e-mail cadastrado para a pessoa criar a própria senha, com no mínimo 8 caracteres.
+            </Typography>
+          </Box>
+          <Button
+            component={RouterLink}
+            to="/bloqueio"
+            variant="outlined"
+            color="error"
+            startIcon={<BlockIcon />}
+            sx={{ whiteSpace: 'nowrap' }}
+          >
+            Bloqueio de cadastros
+          </Button>
         </Box>
 
         {error && <Alert severity="error">{error}</Alert>}

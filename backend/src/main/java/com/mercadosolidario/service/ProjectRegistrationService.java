@@ -90,6 +90,7 @@ public class ProjectRegistrationService {
     }
 
     private final FamilyService familyService;
+    private final BlockedPhoneService blockedPhoneService;
 
     /** Planilha modelo para o projeto: colunas fixas, instruções e valores aceitos. */
     public byte[] buildTemplate() {
@@ -269,6 +270,8 @@ public class ProjectRegistrationService {
         String phone = phoneOrNull(c.getOrDefault("TELEFONE", ""));
         if (phone == null) {
             m.add(c.getOrDefault("TELEFONE", "").isBlank() ? "Telefone é obrigatório." : "Telefone inválido.");
+        } else if (blockedPhoneService.isBlocked(phone)) {
+            m.add("Telefone bloqueado — não pode se cadastrar.");
         }
         String email = blankToNull(c.getOrDefault("EMAIL", ""));
         if (email != null && (email.length() > 255 || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))) {

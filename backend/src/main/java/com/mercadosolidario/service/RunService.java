@@ -76,6 +76,7 @@ public class RunService {
     private final DonationService donationService;
     private final JdbcTemplate jdbcTemplate;
     private final PlatformTransactionManager transactionManager;
+    private final BlockedPhoneService blockedPhoneService;
 
     @Value("${app.mail.from:}")
     private String fromAddress;
@@ -152,6 +153,9 @@ public class RunService {
 
         if (trimToNull(request.phone()) == null) {
             throw new IllegalArgumentException("Informe telefone/WhatsApp — é por ele que enviaremos os avisos da retirada do kit.");
+        }
+        if (blockedPhoneService.isBlocked(request.phone())) {
+            throw new IllegalArgumentException("Este telefone não pode ser usado em inscrições.");
         }
         LocalDate birthDate = request.birthDate();
         LocalDate today = LocalDate.now();
@@ -707,6 +711,9 @@ public class RunService {
         }
         String emailNorm = trimToNull(row.email());
         String phoneDigits = digits(trimToNull(row.phone()));
+        if (blockedPhoneService.isBlocked(row.phone())) {
+            return 0; // telefone bloqueado — ignora a linha
+        }
 
         // E-mail já cadastrado → atualiza só o perfil (nome/telefone/nascimento/
         // modalidade/camisa). Status, pagamento e refs nunca são tocados.

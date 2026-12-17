@@ -31,6 +31,7 @@ const PAGE_LABELS: { prefix: string; label: string }[] = [
   { prefix: '/verificar-familia', label: 'Verificar Família' },
   { prefix: '/inscritosrum', label: 'Inscritos do Run' },
   { prefix: '/contempladas', label: 'Contempladas' },
+  { prefix: '/bloqueio', label: 'Bloqueio' },
   { prefix: '/cesta', label: 'Entrega da Cesta' },
   { prefix: '/distribuicoes', label: 'Distribuições' },
   { prefix: '/solicitacoes', label: 'Solicitações' },

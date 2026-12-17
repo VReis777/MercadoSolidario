@@ -47,6 +47,7 @@ public class RegistrationImportService {
     private final FamilyRepository familyRepository;
     private final HistoricalBeneficiaryRepository historicalRepository;
     private final AuditService auditService;
+    private final BlockedPhoneService blockedPhoneService;
 
     /** Planilha modelo com as colunas esperadas e instruções de preenchimento. */
     public byte[] buildTemplate(int year) {
@@ -245,6 +246,7 @@ public class RegistrationImportService {
             if (cpf == null) messages.add(cpfRaw.isBlank() ? "CPF é obrigatório." : "CPF inválido — corrija na planilha.");
             String phone = phoneOrNull(phoneRaw);
             if (phone == null) messages.add(phoneRaw.isBlank() ? "Telefone é obrigatório." : "Telefone inválido.");
+            else if (blockedPhoneService.isBlocked(phone)) messages.add("Telefone bloqueado.");
             String address = truncate(addressRaw, 500);
             if (address == null) messages.add("Endereço é obrigatório.");
             String cleanName = truncate(name.replaceAll("\\s+", " "), 255);

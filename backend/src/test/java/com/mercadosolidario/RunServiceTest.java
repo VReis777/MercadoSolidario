@@ -10,6 +10,7 @@ import com.mercadosolidario.repository.RunArrivalRepository;
 import com.mercadosolidario.repository.RunRegistrationRepository;
 import com.mercadosolidario.repository.SystemSettingRepository;
 import com.mercadosolidario.repository.UserRepository;
+import com.mercadosolidario.service.BlockedPhoneService;
 import com.mercadosolidario.service.DonationService;
 import com.mercadosolidario.service.InvitationEmailSender;
 import com.mercadosolidario.service.PixPayloadGenerator;
@@ -47,6 +48,7 @@ class RunServiceTest {
     @Mock private DonationService donationService;
     @Mock private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     @Mock private org.springframework.transaction.PlatformTransactionManager transactionManager;
+    @Mock private BlockedPhoneService blockedPhoneService;
 
     private RunService service;
 
@@ -56,7 +58,7 @@ class RunServiceTest {
             .thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
         service = new RunService(registrationRepository, arrivalRepository, donationRepository, settingRepository,
             auditLogRepository, userRepository, emailSender, paymentGateway,
-            pixPayloadGenerator, donationService, jdbcTemplate, transactionManager);
+            pixPayloadGenerator, donationService, jdbcTemplate, transactionManager, blockedPhoneService);
     }
 
     private RunRegistration pending(Long id, String accessKey, String paymentRef) {

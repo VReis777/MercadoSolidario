@@ -17,6 +17,7 @@ import BenefitVerifyPage from './pages/BenefitVerifyPage'
 import BenefitScanPage from './pages/BenefitScanPage'
 import DeliveryPage from './pages/DeliveryPage'
 import ContemplatedPage from './pages/ContemplatedPage'
+import BlockedPage from './pages/BlockedPage'
 import RunPaymentReturnPage from './pages/RunPaymentReturnPage'
 import RunRegistrationsPage from './pages/RunRegistrationsPage'
 import RunKitScanPage from './pages/RunKitScanPage'
@@ -101,6 +102,7 @@ function AppContent() {
     { legacy: '/benefit-scan', path: '/verificar-familia', element: <BenefitScanPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/delivery', path: '/cesta', element: <DeliveryPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/contemplated', path: '/contempladas', element: <ContemplatedPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
+    { legacy: '/blocked', path: '/bloqueio', element: <BlockedPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/run-timing', path: '/cronometro', element: <RunTimingPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/run-timing', path: '/cronometro/:modality', element: <RunTimingPage />, roles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'] },
     { legacy: '/admin/users', path: '/admin/usuarios', element: <UserManagementPage />, roles: ['ROLE_ADMIN'] },

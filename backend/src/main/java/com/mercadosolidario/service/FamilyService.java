@@ -34,6 +34,7 @@ public class FamilyService {
     private final FamilyRepository familyRepository;
     private final FamilyMemberRepository familyMemberRepository;
     private final AuditService auditService;
+    private final BlockedPhoneService blockedPhoneService;
 
     @Transactional
     public FamilyResponse create(FamilyCreateRequest request) {
@@ -46,6 +47,9 @@ public class FamilyService {
         // Check CPF uniqueness
         if (familyRepository.existsByCpf(cpf)) {
             throw new ConflictException("CPF já cadastrado");
+        }
+        if (blockedPhoneService.isBlocked(request.getPhone())) {
+            throw new IllegalArgumentException("Este telefone não pode ser usado em cadastros.");
         }
 
         // Create family
@@ -156,6 +160,13 @@ public class FamilyService {
     public FamilyResponse update(Long id, FamilyUpdateRequest request) {
         Family family = familyRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+
+        if (blockedPhoneService.isBlocked(request.getPhone())
+                && !java.util.Objects.equals(
+                    blockedPhoneService.normalize(request.getPhone()),
+                    blockedPhoneService.normalize(family.getPhone()))) {
+            throw new IllegalArgumentException("Este telefone não pode ser usado em cadastros.");
+        }
 
         family.setResponsibleName(request.getResponsibleName());
         family.setSpouseName(request.getSpouseName());
@@ -450,6 +461,7 @@ public class FamilyService {
                 "Não é possível contemplar família com status " + current);
         }
         auditService.logFamilyStatusChanged(id, current.name(), FamilyStatus.CONTEMPLADA.name());
+        assertCanAdvanceTriage(family, FamilyStatus.CONTEMPLADA);
         family.setStatus(FamilyStatus.CONTEMPLADA);
         autoAssignBenefitSlot(family);
         family = familyRepository.save(family);
@@ -493,6 +505,7 @@ public class FamilyService {
             throw new IllegalArgumentException(
                 "Transição de status inválida: " + currentStatus + " -> " + newStatus);
         }
+        assertCanAdvanceTriage(family, newStatus);
 
         family.setStatus(newStatus);
         if (newStatus == FamilyStatus.EM_ATENDIMENTO) {
@@ -500,6 +513,21 @@ public class FamilyService {
         }
         family = familyRepository.save(family);
         return mapToResponse(family);
+    }
+
+    /**
+     * Telefone bloqueado não passa da triagem: não pode ir para APROVADA
+     * nem para qualquer etapa posterior (contemplada, atendimento, beneficiada).
+     */
+    private void assertCanAdvanceTriage(Family family, FamilyStatus newStatus) {
+        boolean pastTriage = newStatus == FamilyStatus.APROVADA
+            || newStatus == FamilyStatus.CONTEMPLADA
+            || newStatus == FamilyStatus.EM_ATENDIMENTO
+            || newStatus == FamilyStatus.ATENDIDA;
+        if (pastTriage && blockedPhoneService.isBlocked(family.getPhone())) {
+            throw new IllegalArgumentException(
+                "Este telefone está bloqueado — a família não pode avançar na triagem.");
+        }
     }
 
     private boolean isValidStatusTransition(FamilyStatus from, FamilyStatus to) {

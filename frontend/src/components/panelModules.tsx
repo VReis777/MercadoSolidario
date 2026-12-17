@@ -1,5 +1,6 @@
 import {
   Assessment as AssessmentIcon,
+  Block as BlockIcon,
   Business as BusinessIcon,
   DirectionsRun as DirectionsRunIcon,
   EmojiEvents as EmojiEventsIcon,
@@ -152,6 +153,14 @@ export const panelModules: PanelModule[] = [
     description: 'Envio de QR Code, ligação e prioridade de horário',
     icon: <EmojiEventsIcon />,
     path: '/contempladas',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'blocked',
+    title: 'Bloqueio',
+    description: 'Bloquear telefones de cadastro e da triagem',
+    icon: <BlockIcon />,
+    path: '/bloqueio',
     requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
   },
   {
