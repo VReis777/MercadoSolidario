@@ -36,10 +36,10 @@ function StatCard({ label, value, hint, onClick }: { label: string; value: strin
       {...(onClick ? { onClick, role: 'button', tabIndex: 0,
         onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } } : {})}
     >
-      <CardContent>
-        <Typography variant="body2" color="text.secondary">{label}</Typography>
-        <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main' }}>{value}</Typography>
-        {hint && <Typography variant="caption" color="text.secondary">{hint}</Typography>}
+      <CardContent sx={{ textAlign: 'center', py: 1.5, '&:last-child': { pb: 1.5 } }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>{label}</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main', lineHeight: 1.2 }}>{value}</Typography>
+        {hint && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{hint}</Typography>}
       </CardContent>
     </Card>
   )
@@ -143,31 +143,31 @@ function AuditPage() {
                     onClick={() => goToHistory('')} />
                 </Grid>
               ) : historyYears.map((y) => (
-                <Grid item xs={6} md={2} key={y}>
+                <Grid item xs={6} md key={y}>
                   <StatCard label={`Contemplados ${y}`} value={overview.historicalByYear[y]}
                     hint={overview.historicalWithoutCpfByYear[y] ? `${overview.historicalWithoutCpfByYear[y]} sem CPF` : 'todos com CPF'}
                     onClick={() => goToHistory(y)} />
                 </Grid>
               ))}
-              <Grid item xs={6} md={2}>
+              <Grid item xs={6} md>
                 <StatCard label={`Contempladas ${campaignYear}`} value={overview.contemplatedThisCampaign}
                   hint={`${overview.peopleInContemplatedFamilies} pessoa(s) nessas famílias`}
                   onClick={() => navigate('/contempladas')} />
               </Grid>
-              <Grid item xs={6} md={2}>
+              <Grid item xs={6} md>
                 <StatCard label={`Cadastrados ${campaignYear}`} value={overview.registeredThisCampaign} hint="pela data de cadastro"
                   onClick={() => goToRegistrations(false)} />
               </Grid>
-              <Grid item xs={6} md={2}>
+              <Grid item xs={6} md>
                 <StatCard label="Pessoas nessas famílias" value={overview.peopleInRegisteredFamilies} hint="soma dos moradores"
                   onClick={() => goToRegistrations(false)} />
               </Grid>
-              <Grid item xs={6} md={2}>
+              <Grid item xs={6} md>
                 <StatCard label="Já contemplados antes" value={overview.registeredWithHistoryByCpf}
                   hint={`+ ${overview.registeredWithHistoryByName} possível(is) por nome`}
                   onClick={() => goToRegistrations(true)} />
               </Grid>
-              <Grid item xs={6} md={2}>
+              <Grid item xs={6} md>
                 <StatCard label="Itens da cesta" value={overview.activeProducts} hint={`${overview.productsWithoutStock} sem estoque`}
                   onClick={goToBasket} />
               </Grid>
