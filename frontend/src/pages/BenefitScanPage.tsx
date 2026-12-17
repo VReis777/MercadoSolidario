@@ -241,6 +241,11 @@ function BenefitScanPage() {
                 />
               </Stack>
               <Typography sx={{ mt: 1 }}>CPF: {family.cpf}</Typography>
+              {family.benefitSlotTime && (
+                <Typography fontWeight={700} color="primary">
+                  🕒 Horário designado: {family.benefitSlotTime}h
+                </Typography>
+              )}
               <Typography>Telefone: {family.phone || '-'}</Typography>
               {family.email && <Typography>E-mail: {family.email}</Typography>}
               <Typography>
