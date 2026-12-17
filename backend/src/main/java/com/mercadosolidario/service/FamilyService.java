@@ -307,7 +307,7 @@ public class FamilyService {
     /**
      * Atribui horários automaticamente às famílias aguardando entrega.
      * Esquema do evento: intervalos de 15 min — manhã (09:00–10:45) com 2
-     * famílias por horário e tarde (11:00–18:45) com 3.
+     * famílias por horário, tarde das 11:00 às 16:00 com 3 e depois 2.
      * Ordem de preenchimento: 11:00 → 18:45, depois volta para a manhã.
      * Quem tem prioridade (ex.: sem WhatsApp) ocupa a manhã primeiro.
      */
@@ -379,7 +379,8 @@ public class FamilyService {
     /**
      * Plano de horários do evento em ordem de preenchimento.
      * Manhã: 09:00–10:45 (8 intervalos, 2 famílias cada = 16 vagas).
-     * Tarde: 11:00–18:45 (32 intervalos, 3 famílias cada = 96 vagas).
+     * Tarde: 11:00–18:45 (32 intervalos; 3 famílias das 11:00 às 16:00,
+     * 2 famílias das 16:15 às 18:45 = 85 vagas).
      */
     private java.util.LinkedHashMap<String, Integer> deliverySlotPlan(boolean morningFirst) {
         java.util.LinkedHashMap<String, Integer> plan = new java.util.LinkedHashMap<>();
@@ -396,9 +397,9 @@ public class FamilyService {
         return plan;
     }
 
-    /** 3 vagas por intervalo a partir das 11:00 (toda a tarde). */
+    /** 3 vagas por intervalo das 11:00 às 16:00; demais, 2. */
     private boolean isTripleSlot(String hhmm) {
-        return hhmm.compareTo("11:00") >= 0;
+        return hhmm.compareTo("11:00") >= 0 && hhmm.compareTo("16:00") <= 0;
     }
 
     private List<String> slotTimes(LocalTime start, int count) {
