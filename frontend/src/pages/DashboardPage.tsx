@@ -9,16 +9,6 @@ import {
   Card,
   CardContent,
   CardActionArea,
-  AppBar,
-  Toolbar,
-  IconButton,
-  Divider,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemIcon,
-  Drawer,
-  useMediaQuery,
   Alert,
   Button,
   CircularProgress,
@@ -26,24 +16,8 @@ import {
   TextField,
 } from '@mui/material'
 import {
-  Menu as MenuIcon,
-  People as PeopleIcon,
-  Inventory as InventoryIcon,
-  VolunteerActivism as VolunteerActivismIcon,
-  LocalShipping as LocalShippingIcon,
-  Business as BusinessIcon,
-  Assessment as AssessmentIcon,
-  Settings as SettingsIcon,
-  PriorityHigh as PriorityHighIcon,
-  Close as CloseIcon,
   Refresh as RefreshIcon,
   Assignment as ServiceRequestsIcon,
-  PersonAdd as UserManagementIcon,
-  DirectionsRun as DirectionsRunIcon,
-  EmojiEvents as EmojiEventsIcon,
-  QrCodeScanner as QrCodeScannerIcon,
-  ShoppingBasket as ShoppingBasketIcon,
-  Public as PublicIcon,
 } from '@mui/icons-material'
 import { styled } from '@mui/material/styles'
 import { useAuth } from '../auth/AuthContext'
@@ -54,7 +28,6 @@ const DashboardContainer = styled(Box)(({ theme }) => ({
   background: theme.palette.background.default,
 }))
 
-const drawerWidth = 280
 
 function toLocalDateString(date: Date): string {
   const year = date.getFullYear()
@@ -77,17 +50,7 @@ const familyStatusLabels: Record<string, string> = {
   CANCELADA: 'Canceladas',
 }
 
-interface Module {
-  id: string
-  title: string
-  description: string
-  icon: React.ReactNode
-  requiredRoles: string[]
-}
-
 function DashboardPage() {
-  const isMobile = useMediaQuery((theme: any) => theme.breakpoints.down('md'))
-  const [mobileOpen, setMobileOpen] = useState(false)
   const { user, hasAnyRole } = useAuth()
   const navigate = useNavigate()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
@@ -136,266 +99,10 @@ function DashboardPage() {
     })
   }
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen)
-  }
-
-  const modules: Module[] = [
-    {
-      id: 'audit',
-      title: 'Painel de Gestão',
-      description: 'Beneficiados anteriores, cadastros do ano e itens',
-      icon: <AssessmentIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'priority',
-      title: 'Prioridade configurável',
-      description: 'Regras versionadas e explicáveis',
-      icon: <PriorityHighIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
-    },
-    {
-      id: 'families',
-      title: 'Famílias',
-      description: 'Cadastro e acompanhamento das famílias',
-      icon: <PeopleIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'service-requests',
-      title: 'Solicitações de assistência',
-      description: 'Acompanhamento de pedidos recebidos',
-      icon: <ServiceRequestsIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'stock',
-      title: 'Estoque',
-      description: 'Produtos e movimentações',
-      icon: <InventoryIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'donations',
-      title: 'Doações',
-      description: 'Doações financeiras e produtos',
-      icon: <VolunteerActivismIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
-    },
-    {
-      id: 'distribution',
-      title: 'Distribuição',
-      description: 'Registro dos atendimentos',
-      icon: <LocalShippingIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'sponsors',
-      title: 'Patrocinadores',
-      description: 'Empresas e parceiros',
-      icon: <BusinessIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
-    },
-    {
-      id: 'reports',
-      title: 'Relatórios',
-      description: 'Consultas e exportações',
-      icon: <AssessmentIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
-    },
-    {
-      id: 'settings',
-      title: 'Configurações',
-      description: 'Configurações do sistema',
-      icon: <SettingsIcon />,
-      requiredRoles: ['ROLE_ADMIN'],
-    },
-    {
-      id: 'run',
-      title: 'Inscritos — Run',
-      description: 'Inscrições, pagamentos e vagas da corrida',
-      icon: <DirectionsRunIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
-    },
-    {
-      id: 'run-verify',
-      title: 'Verificar Inscritos Run',
-      description: 'Escanear QR e registrar retirada do kit',
-      icon: <DirectionsRunIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'colocados',
-      title: 'Colocados',
-      description: 'Classificação da corrida em tempo real',
-      icon: <EmojiEventsIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'benefit-verify',
-      title: 'Verificar Família',
-      description: 'Escanear QR e registrar atendimento do beneficiado',
-      icon: <QrCodeScannerIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'delivery',
-      title: 'Entrega da Cesta',
-      description: 'Fila de famílias no dia da entrega e baixa da cesta',
-      icon: <ShoppingBasketIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'contemplated',
-      title: 'Contempladas',
-      description: 'Envio de QR Code, ligação e prioridade de horário',
-      icon: <EmojiEventsIcon />,
-      requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
-    },
-    {
-      id: 'users',
-      title: 'Usuários',
-      description: 'Cadastrar pessoas e enviar convites de acesso',
-      icon: <UserManagementIcon />,
-      requiredRoles: ['ROLE_ADMIN'],
-    },
-  ]
-
-  const filteredModules = modules.filter(module =>
-    hasAnyRole(module.requiredRoles)
-  )
-
-  const drawerContent = (
-    <Box>
-      <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2 }}>
-        <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 700, color: 'primary.main' }}>
-          MERCADO SOLIDÁRIO
-        </Typography>
-        {isMobile && (
-          <IconButton onClick={handleDrawerToggle}>
-            <CloseIcon />
-          </IconButton>
-        )}
-      </Toolbar>
-      <Divider />
-      <List sx={{ px: 2 }}>
-        {filteredModules.map((module) => (
-          <ListItem
-            key={module.id}
-            button
-            onClick={() => {
-              if (module.id === 'audit') {
-                navigate('/painel')
-              } else if (module.id === 'families') {
-                navigate('/familias')
-              } else if (module.id === 'service-requests') {
-                navigate('/solicitacoes')
-              } else if (module.id === 'priority') {
-                navigate('/prioridades')
-              } else if (module.id === 'stock') {
-                navigate('/estoque')
-              } else if (module.id === 'donations') {
-                navigate('/doacoes')
-              } else if (module.id === 'distribution') {
-                navigate('/distribuicoes')
-              } else if (module.id === 'sponsors') {
-                navigate('/patrocinadores')
-              } else if (module.id === 'reports') {
-                navigate('/relatorios')
-              } else if (module.id === 'settings') {
-                navigate('/configuracoes')
-              } else if (module.id === 'run') {
-                navigate('/inscritosrum')
-              } else if (module.id === 'run-verify') {
-                navigate('/verificar-rum')
-              } else if (module.id === 'colocados') {
-                navigate('/colocados')
-              } else if (module.id === 'benefit-verify') {
-                navigate('/verificar-familia')
-              } else if (module.id === 'delivery') {
-                navigate('/cesta')
-              } else if (module.id === 'contemplated') {
-                navigate('/contempladas')
-              } else if (module.id === 'users') {
-                navigate('/admin/usuarios')
-              }
-              handleDrawerToggle()
-            }}
-          >
-            <ListItemIcon>{module.icon}</ListItemIcon>
-            <ListItemText
-              primary={module.title}
-              secondary={module.description}
-              secondaryTypographyProps={{ variant: 'caption' }}
-            />
-          </ListItem>
-        ))}
-      </List>
-      <Divider />
-      <List sx={{ px: 2 }}>
-        <ListItem
-          button
-          onClick={() => {
-            navigate('/')
-            handleDrawerToggle()
-          }}
-        >
-          <ListItemIcon><PublicIcon /></ListItemIcon>
-          <ListItemText
-            primary="Página pública"
-            secondary="Ver o site como visitante"
-            secondaryTypographyProps={{ variant: 'caption' }}
-          />
-        </ListItem>
-      </List>
-    </Box>
-  )
-
   return (
     <DashboardContainer>
-      <AppBar position="static" elevation={0} color="primary">
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ mr: 2 }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-            Módulos
-          </Typography>
-        </Toolbar>
-      </AppBar>
 
-      <Box component="nav">
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true,
-          }}
-          sx={{
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
-          }}
-        >
-          {drawerContent}
-        </Drawer>
-      </Box>
-
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          p: 3,
-          width: { md: `calc(100% - ${drawerWidth}px)` },
-          ml: { md: `${drawerWidth}px` },
-        }}
-      >
-        <Toolbar />
+      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
         <Container maxWidth="xl">
           <Typography variant="h4" component="h1" gutterBottom sx={{ fontWeight: 700, color: 'primary.main' }}>
             Bem-vindo, {user?.fullName?.split(' ')[0]}!

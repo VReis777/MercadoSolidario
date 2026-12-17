@@ -1,0 +1,165 @@
+import {
+  Assessment as AssessmentIcon,
+  Business as BusinessIcon,
+  DirectionsRun as DirectionsRunIcon,
+  EmojiEvents as EmojiEventsIcon,
+  Inventory as InventoryIcon,
+  LocalShipping as LocalShippingIcon,
+  People as PeopleIcon,
+  PersonAdd as UserManagementIcon,
+  PriorityHigh as PriorityHighIcon,
+  QrCodeScanner as QrCodeScannerIcon,
+  Assignment as ServiceRequestsIcon,
+  Settings as SettingsIcon,
+  ShoppingBasket as ShoppingBasketIcon,
+  VolunteerActivism as VolunteerActivismIcon,
+} from '@mui/icons-material'
+
+export interface PanelModule {
+  id: string
+  title: string
+  description: string
+  icon: React.ReactNode
+  path: string
+  requiredRoles: string[]
+}
+
+/** Módulos do painel — fonte única usada pelo menu ☰ e pela página /modulos. */
+export const panelModules: PanelModule[] = [
+  {
+    id: 'audit',
+    title: 'Painel de Gestão',
+    description: 'Beneficiados anteriores, cadastros do ano e itens',
+    icon: <AssessmentIcon />,
+    path: '/painel',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'priority',
+    title: 'Prioridade configurável',
+    description: 'Regras versionadas e explicáveis',
+    icon: <PriorityHighIcon />,
+    path: '/prioridades',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
+  },
+  {
+    id: 'families',
+    title: 'Famílias',
+    description: 'Cadastro e acompanhamento das famílias',
+    icon: <PeopleIcon />,
+    path: '/familias',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'service-requests',
+    title: 'Solicitações de assistência',
+    description: 'Acompanhamento de pedidos recebidos',
+    icon: <ServiceRequestsIcon />,
+    path: '/solicitacoes',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'stock',
+    title: 'Estoque',
+    description: 'Produtos e movimentações',
+    icon: <InventoryIcon />,
+    path: '/estoque',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'donations',
+    title: 'Doações',
+    description: 'Doações financeiras e produtos',
+    icon: <VolunteerActivismIcon />,
+    path: '/doacoes',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
+  },
+  {
+    id: 'distribution',
+    title: 'Distribuição',
+    description: 'Registro dos atendimentos',
+    icon: <LocalShippingIcon />,
+    path: '/distribuicoes',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'sponsors',
+    title: 'Patrocinadores',
+    description: 'Empresas e parceiros',
+    icon: <BusinessIcon />,
+    path: '/patrocinadores',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
+  },
+  {
+    id: 'reports',
+    title: 'Relatórios',
+    description: 'Consultas e exportações',
+    icon: <AssessmentIcon />,
+    path: '/relatorios',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
+  },
+  {
+    id: 'settings',
+    title: 'Configurações',
+    description: 'Configurações do sistema',
+    icon: <SettingsIcon />,
+    path: '/configuracoes',
+    requiredRoles: ['ROLE_ADMIN'],
+  },
+  {
+    id: 'run',
+    title: 'Inscritos — Run',
+    description: 'Inscrições, pagamentos e vagas da corrida',
+    icon: <DirectionsRunIcon />,
+    path: '/inscritosrum',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA'],
+  },
+  {
+    id: 'run-verify',
+    title: 'Verificar Inscritos Run',
+    description: 'Escanear QR e registrar retirada do kit',
+    icon: <DirectionsRunIcon />,
+    path: '/verificar-rum',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'colocados',
+    title: 'Colocados',
+    description: 'Classificação da corrida em tempo real',
+    icon: <EmojiEventsIcon />,
+    path: '/colocados',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'benefit-verify',
+    title: 'Verificar Família',
+    description: 'Escanear QR e registrar atendimento do beneficiado',
+    icon: <QrCodeScannerIcon />,
+    path: '/verificar-familia',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'delivery',
+    title: 'Entrega da Cesta',
+    description: 'Fila de famílias no dia da entrega e baixa da cesta',
+    icon: <ShoppingBasketIcon />,
+    path: '/cesta',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'contemplated',
+    title: 'Contempladas',
+    description: 'Envio de QR Code, ligação e prioridade de horário',
+    icon: <EmojiEventsIcon />,
+    path: '/contempladas',
+    requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
+  },
+  {
+    id: 'users',
+    title: 'Usuários',
+    description: 'Cadastrar pessoas e enviar convites de acesso',
+    icon: <UserManagementIcon />,
+    path: '/admin/usuarios',
+    requiredRoles: ['ROLE_ADMIN'],
+  },
+]

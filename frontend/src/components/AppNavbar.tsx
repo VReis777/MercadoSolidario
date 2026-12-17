@@ -14,6 +14,7 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import PanelMenu from './PanelMenu'
 import ThemeToggle from './ThemeToggle'
 
 const PAGE_LABELS: { prefix: string; label: string }[] = [
@@ -97,6 +98,7 @@ function AppNavbar() {
           rowGap: 0.5,
         }}
       >
+        {isAuthenticated && <PanelMenu />}
         <Button
           component={RouterLink}
           to={homePath}
