@@ -1,7 +1,6 @@
 package com.mercadosolidario.service;
 
 import com.mercadosolidario.model.Family;
-import com.mercadosolidario.model.FamilyStatus;
 import com.mercadosolidario.model.HistoricalBeneficiary;
 import com.mercadosolidario.repository.FamilyRepository;
 import com.mercadosolidario.repository.HistoricalBeneficiaryRepository;
@@ -81,9 +80,9 @@ public class BlockedPhoneService {
     }
 
     /**
-     * Busca pessoas entre os contemplados de todos os anos — histórico de
-     * campanhas anteriores e famílias já contempladas/em atendimento neste
-     * ano — por nome ou telefone.
+     * Busca pessoas por nome ou telefone em todos os cadastros de 2026
+     * (qualquer status — a triagem pode barrar quem mentiu) e nos
+     * contemplados dos anos anteriores (histórico).
      */
     @Transactional(readOnly = true)
     public List<BlockedSearchResult> search(String query) {
@@ -96,12 +95,11 @@ public class BlockedPhoneService {
         Set<String> blocked = blockedNumbers();
         List<BlockedSearchResult> results = new ArrayList<>();
 
-        for (Family f : familyRepository.findByStatusInOrderByIdAsc(
-                List.of(FamilyStatus.CONTEMPLADA, FamilyStatus.EM_ATENDIMENTO, FamilyStatus.ATENDIDA))) {
+        for (Family f : familyRepository.findAll()) {
             if (matches(f.getResponsibleName(), f.getPhone(), nameNeedle, digitsNeedle)) {
                 results.add(new BlockedSearchResult(
                     f.getResponsibleName(), f.getPhone(),
-                    "Contemplada 2026 · " + f.getStatus(),
+                    "Cadastro 2026 · " + f.getStatus(),
                     blocked.contains(normalize(f.getPhone()))));
             }
         }
