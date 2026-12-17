@@ -8,6 +8,7 @@ import com.mercadosolidario.exception.ResourceNotFoundException;
 import com.mercadosolidario.model.*;
 import com.mercadosolidario.model.enums.FamilyStatus;
 import com.mercadosolidario.repository.*;
+import com.mercadosolidario.service.AuditService;
 import com.mercadosolidario.service.DistributionService;
 import com.mercadosolidario.service.StockService;
 import org.junit.jupiter.api.AfterEach;
@@ -38,6 +39,7 @@ class DistributionServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private StockService stockService;
+    @Mock private AuditService auditService;
 
     private DistributionService service;
 
@@ -45,7 +47,7 @@ class DistributionServiceTest {
     void setUp() {
         service = new DistributionService(
             distributionRepository, itemRepository, familyRepository, productRepository,
-            userRepository, auditLogRepository, stockService);
+            userRepository, auditLogRepository, stockService, auditService);
         SecurityContextHolder.getContext().setAuthentication(
             new UsernamePasswordAuthenticationToken("diacono-test", "N/A", List.of()));
     }
