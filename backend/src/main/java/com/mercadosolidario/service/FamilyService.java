@@ -308,8 +308,9 @@ public class FamilyService {
      * Atribui horários automaticamente às famílias aguardando entrega.
      * Esquema do evento: intervalos de 15 min — manhã (09:00–10:45) com 2
      * famílias por horário, tarde das 11:00 às 16:00 com 3 e depois 2.
-     * Ordem de preenchimento: 11:00 → 18:45, depois volta para a manhã.
-     * Quem tem prioridade (ex.: sem WhatsApp) ocupa a manhã primeiro.
+     * Ordem de preenchimento: sempre da manhã para a tarde (09:00 → 18:45),
+     * assim quem desiste libera horário com tempo de avisar substituto.
+     * Quem tem prioridade (ex.: sem WhatsApp) é alocado primeiro.
      */
     @Transactional
     public List<FamilyResponse> assignBenefitSlots() {
@@ -322,19 +323,19 @@ public class FamilyService {
             .filter(f -> !Boolean.TRUE.equals(f.getBenefitEarlySlot())).toList();
 
         java.util.Map<String, Integer> load = new java.util.HashMap<>();
-        java.util.LinkedHashMap<String, Integer> earlyPlan = deliverySlotPlan(true);
-        java.util.LinkedHashMap<String, Integer> regularPlan = deliverySlotPlan(false);
+        java.util.LinkedHashMap<String, Integer> plan = deliverySlotPlan();
 
-        // 1) Prioritárias primeiro nos horários da manhã.
+        // 1) Prioritárias primeiro — com o plano cronológico elas ficam nas
+        // primeiras vagas da manhã.
         List<Family> deferred = new java.util.ArrayList<>();
         for (Family family : early) {
-            if (!tryPlace(family, earlyPlan, load)) deferred.add(family);
+            if (!tryPlace(family, plan, load)) deferred.add(family);
         }
-        // 2) Excedentes da manhã + demais famílias: 11:00 → 18:45, depois manhã.
+        // 2) Excedentes + demais famílias: 09:00 → 10:45, depois 11:00 → 18:45.
         List<Family> rest = new java.util.ArrayList<>(deferred);
         rest.addAll(regular);
         for (Family family : rest) {
-            if (!tryPlace(family, regularPlan, load)) placeBeyondPlan(family, load);
+            if (!tryPlace(family, plan, load)) placeBeyondPlan(family, load);
         }
 
         List<Family> ordered = new java.util.ArrayList<>(pending.size());
@@ -349,9 +350,9 @@ public class FamilyService {
     }
 
     /**
-     * Atribui o próximo horário livre no momento da contemplação:
-     * quem tem prioridade vai para a manhã (09:00–10:45); as demais seguem
-     * a ordem 11:00 → 18:45, depois manhã.
+     * Atribui o próximo horário livre no momento da contemplação.
+     * A atribuição segue a ordem cronológica do evento: manhã (09:00–10:45)
+     * primeiro, depois tarde (11:00–18:45). Prioritárias são alocadas antes.
      */
     private void autoAssignBenefitSlot(Family family) {
         if (family.getBenefitSlotTime() != null && !family.getBenefitSlotTime().isBlank()) {
@@ -369,26 +370,24 @@ public class FamilyService {
             }
         }
 
-        java.util.LinkedHashMap<String, Integer> plan =
-            deliverySlotPlan(Boolean.TRUE.equals(family.getBenefitEarlySlot()));
+        java.util.LinkedHashMap<String, Integer> plan = deliverySlotPlan();
         if (!tryPlace(family, plan, load)) {
             placeBeyondPlan(family, load);
         }
     }
 
     /**
-     * Plano de horários do evento em ordem de preenchimento.
+     * Plano de horários do evento em ordem de preenchimento — sempre do
+     * início para o fim do dia, para desistências liberarem vagas cedo.
      * Manhã: 09:00–10:45 (8 intervalos, 2 famílias cada = 16 vagas).
      * Tarde: 11:00–18:45 (32 intervalos; 3 famílias das 11:00 às 16:00,
      * 2 famílias das 16:15 às 18:45 = 85 vagas).
      */
-    private java.util.LinkedHashMap<String, Integer> deliverySlotPlan(boolean morningFirst) {
+    private java.util.LinkedHashMap<String, Integer> deliverySlotPlan() {
         java.util.LinkedHashMap<String, Integer> plan = new java.util.LinkedHashMap<>();
-        List<String> morning = slotTimes(LocalTime.of(9, 0), 8);
-        List<String> main = slotTimes(LocalTime.of(11, 0), 32);
-        List<List<String>> ordered = morningFirst
-            ? java.util.List.of(morning, main)
-            : java.util.List.of(main, morning);
+        List<List<String>> ordered = java.util.List.of(
+            slotTimes(LocalTime.of(9, 0), 8),
+            slotTimes(LocalTime.of(11, 0), 32));
         for (List<String> group : ordered) {
             for (String time : group) {
                 plan.put(time, isTripleSlot(time) ? 3 : 2);
