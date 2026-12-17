@@ -125,14 +125,15 @@ public class BenefitQrService {
     @Transactional(readOnly = true)
     public BenefitVerifyResponse verify(String code) {
         if (code == null || code.isBlank()) {
-            return new BenefitVerifyResponse(false, null, null, "Código não informado.");
+            return new BenefitVerifyResponse(false, null, null, "Código não informado.", null);
         }
         return familyRepository.findByBenefitCode(code.trim())
             .map(f -> new BenefitVerifyResponse(true, firstName(f.getResponsibleName()),
                 maskCpf(f.getCpf()),
-                "Benefício confirmado. Procure a equipe no dia da entrega."))
+                "Benefício confirmado. Procure a equipe no dia da entrega.",
+                f.getBenefitSlotTime()))
             .orElseGet(() -> new BenefitVerifyResponse(false, null, null,
-                "Código não encontrado. Verifique se o QR Code está correto."));
+                "Código não encontrado. Verifique se o QR Code está correto.", null));
     }
 
     private Family findFamily(Long id) {

@@ -33,6 +33,7 @@ export interface Family {
   benefitCheckedInAt?: string
   benefitEarlySlot?: boolean
   benefitSlotTime?: string | null
+  benefitConfirmedAt?: string | null
   waivesBenefit?: boolean
   waivesBenefitNote?: string
   waivesBenefitAt?: string

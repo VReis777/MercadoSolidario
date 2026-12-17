@@ -34,6 +34,7 @@ export interface Family {
   benefitCheckedInAt?: string
   benefitEarlySlot?: boolean
   benefitSlotTime?: string | null
+  benefitConfirmedAt?: string | null
   waivesBenefit?: boolean
   waivesBenefitNote?: string
   waivesBenefitAt?: string
@@ -141,6 +142,7 @@ export interface BenefitVerifyResponse {
   firstName?: string
   maskedCpf?: string
   message: string
+  slotTime?: string | null
 }
 
 const familyService = {
@@ -221,6 +223,11 @@ const familyService = {
 
   setBenefitSlot: async (id: number, time: string | null): Promise<Family> => {
     const response = await api.post<Family>(`/families/${id}/benefit-slot`, { time })
+    return response.data
+  },
+
+  setBenefitConfirmed: async (id: number, confirmed: boolean): Promise<Family> => {
+    const response = await api.post<Family>(`/families/${id}/benefit-confirm`, { confirmed })
     return response.data
   },
 

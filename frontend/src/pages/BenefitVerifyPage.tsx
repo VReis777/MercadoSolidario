@@ -87,6 +87,11 @@ function BenefitVerifyPage() {
                     CPF: <strong>{result.maskedCpf}</strong>
                   </Typography>
                 )}
+                {result.valid && result.slotTime && (
+                  <Typography sx={{ color: '#1B2A6B', fontWeight: 700, mt: 1 }}>
+                    🕒 Horário designado: <strong>{result.slotTime}</strong>
+                  </Typography>
+                )}
                 <Typography sx={{ color: '#44506B', mt: 2 }}>
                   {result.message}
                 </Typography>

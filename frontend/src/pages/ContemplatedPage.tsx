@@ -100,6 +100,7 @@ function ContemplatedPage() {
   const attendedCount = families.filter((f) => f.status === 'ATENDIDA').length
   const peopleCount = families.reduce((sum, f) => sum + (f.householdSize ?? 0), 0)
   const earlyCount = families.filter((f) => f.benefitEarlySlot).length
+  const confirmedCount = families.filter((f) => f.benefitConfirmedAt).length
   const withoutPhone = families.filter((f) => !f.phone?.trim())
   const withoutQr = families.filter((f) => !f.benefitCodeSentAt && f.status !== 'ATENDIDA')
 
@@ -198,6 +199,15 @@ function ContemplatedPage() {
     }
   }
 
+  const toggleConfirmed = async (family: Family) => {
+    try {
+      const updated = await familyService.setBenefitConfirmed(family.id, !family.benefitConfirmedAt)
+      setFamilies((current) => current.map((f) => (f.id === updated.id ? updated : f)))
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Não foi possível registrar a confirmação.'))
+    }
+  }
+
   const sendFailed = useMemo(
     () => Array.from(sendResults.values()).filter((r) => !r.whatsappQueued && !r.emailSent),
     [sendResults],
@@ -209,6 +219,7 @@ function ContemplatedPage() {
         Quem entrou no benefício neste ciclo. Clique em "Atribuir horários" para montar a tabela do dia
         (manhã reservada a quem tem prioridade, demais a partir das 11h), confira/ajuste a coluna "Horário"
         e então selecione e envie o QR Code por WhatsApp e e-mail. Quem não receber precisa de ligação.
+        Quando a família responder confirmando, marque "Confirmou?" — quem não confirmar até amanhã à tarde perde a vaga.
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -232,6 +243,9 @@ function ContemplatedPage() {
         </Grid>
         <Grid item xs={6} sm={4} md={2}>
           <Paper sx={{ p: 2, textAlign: 'center' }}><Typography variant="h5" color={earlyCount ? 'primary.main' : 'text.secondary'}>{earlyCount}</Typography><Typography variant="body2" color="text.secondary">Prioridade de horário</Typography></Paper>
+        </Grid>
+        <Grid item xs={6} sm={4} md={2}>
+          <Paper sx={{ p: 2, textAlign: 'center' }}><Typography variant="h5" color={confirmedCount ? 'success.main' : 'warning.main'}>{confirmedCount}</Typography><Typography variant="body2" color="text.secondary">Confirmaram presença</Typography></Paper>
         </Grid>
       </Grid>
 
@@ -301,6 +315,7 @@ function ContemplatedPage() {
                   <TableCell>Status</TableCell>
                   <TableCell>QR enviado</TableCell>
                   <TableCell>Horário</TableCell>
+                  <TableCell>Confirmou?</TableCell>
                   <TableCell>Prioridade</TableCell>
                   <TableCell />
                 </TableRow>
@@ -347,6 +362,15 @@ function ContemplatedPage() {
                             <MenuItem key={time} value={time}>{time}h</MenuItem>
                           ))}
                         </Select>
+                      </TableCell>
+                      <TableCell>
+                        {f.benefitConfirmedAt ? (
+                          <Chip size="small" color="success" label="Confirmou ✓" />
+                        ) : (
+                          <Button size="small" variant="outlined" onClick={() => void toggleConfirmed(f)}>
+                            Marcar
+                          </Button>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Tooltip title={f.benefitEarlySlot ? 'Remover prioridade de horário' : 'Marcar para os primeiros horários (ex.: sem WhatsApp)'}>

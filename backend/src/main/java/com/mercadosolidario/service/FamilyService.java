@@ -466,6 +466,17 @@ public class FamilyService {
         return mapToResponse(family);
     }
 
+    /** Marca/desmarca que a família confirmou presença (respondeu à mensagem do QR). */
+    @Transactional
+    public FamilyResponse setBenefitConfirmed(Long id, boolean confirmed) {
+        Family family = familyRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada"));
+        family.setBenefitConfirmedAt(confirmed ? LocalDateTime.now() : null);
+        family = familyRepository.save(family);
+        auditService.logFamilyUpdated(family.getId(), family.getResponsibleName());
+        return mapToResponse(family);
+    }
+
     /** Marca/desmarca "abre mão do benefício" — família sai da disputa de contemplação. */
     @Transactional
     public FamilyResponse setBenefitWaiver(Long id, boolean waived, String note) {
@@ -608,6 +619,7 @@ public class FamilyService {
             .benefitCheckedInAt(family.getBenefitCheckedInAt())
             .benefitEarlySlot(family.getBenefitEarlySlot())
             .benefitSlotTime(family.getBenefitSlotTime())
+            .benefitConfirmedAt(family.getBenefitConfirmedAt())
             .waivesBenefit(family.getWaivesBenefit())
             .waivesBenefitNote(family.getWaivesBenefitNote())
             .waivesBenefitAt(family.getWaivesBenefitAt())

@@ -33,6 +33,7 @@ public class BenefitQrDtos {
         boolean valid,
         String firstName,
         String maskedCpf,
-        String message
+        String message,
+        String slotTime
     ) {}
 }

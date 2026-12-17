@@ -117,6 +117,9 @@ public class Family {
     @Column(name = "benefit_slot_time", length = 5)
     private String benefitSlotTime;
 
+    @Column(name = "benefit_confirmed_at")
+    private LocalDateTime benefitConfirmedAt;
+
     @Column(name = "waives_benefit")
     private Boolean waivesBenefit = false;
 

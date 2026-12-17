@@ -9,6 +9,7 @@ import com.mercadosolidario.dto.family.FamilyResponse;
 import com.mercadosolidario.dto.family.ProjectImportResult;
 import com.mercadosolidario.dto.publicrequest.CompanyContactRequest;
 import com.mercadosolidario.dto.publicrequest.SiteInfoResponse;
+import com.mercadosolidario.repository.SystemSettingRepository;
 import com.mercadosolidario.service.DonationGoalService;
 import com.mercadosolidario.service.DonationService;
 import com.mercadosolidario.service.FamilyService;
@@ -42,6 +43,14 @@ public class PublicDonationController {
     private final FamilyService familyService;
     private final PublicCompanyService companyService;
     private final ProjectRegistrationService projectRegistrationService;
+    private final SystemSettingRepository settingRepository;
+
+    /** Cadastro público de beneficiados pode ser encerrado via system_settings. */
+    private boolean beneficiaryRegistrationClosed() {
+        return settingRepository.findByKey("beneficiary.registration.closed")
+            .map(s -> "true".equalsIgnoreCase(s.getValue().trim()))
+            .orElse(false);
+    }
 
     @GetMapping("/donations/pix-info")
     public PublicPixInfoResponse pixInfo() {
@@ -84,6 +93,10 @@ public class PublicDonationController {
     @PostMapping("/beneficiaries")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> registerBeneficiary(@Valid @RequestBody FamilyCreateRequest request) {
+        if (beneficiaryRegistrationClosed()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN, "As inscrições de beneficiados estão encerradas.");
+        }
         FamilyResponse created = familyService.create(request);
         return Map.of(
                 "registered", true,
@@ -106,6 +119,10 @@ public class PublicDonationController {
             @RequestParam("file") MultipartFile file,
             @RequestParam("coordinatorName") String coordinatorName,
             @RequestParam("projectName") String projectName) {
+        if (beneficiaryRegistrationClosed()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.FORBIDDEN, "As inscrições de beneficiados estão encerradas.");
+        }
         return projectRegistrationService.importSheet(file, coordinatorName, projectName);
     }
 }
