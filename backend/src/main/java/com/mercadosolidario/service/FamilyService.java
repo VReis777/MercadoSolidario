@@ -535,6 +535,10 @@ public class FamilyService {
         if (newStatus == FamilyStatus.EM_ATENDIMENTO) {
             family.setBenefitCheckedInAt(LocalDateTime.now());
         }
+        // Ao desfazer a entrega, limpa o horário do check-out.
+        if (currentStatus == FamilyStatus.ATENDIDA && newStatus != FamilyStatus.ATENDIDA) {
+            family.setBenefitDeliveredAt(null);
+        }
         family = familyRepository.save(family);
         return mapToResponse(family);
     }
@@ -620,6 +624,7 @@ public class FamilyService {
             .benefitEarlySlot(family.getBenefitEarlySlot())
             .benefitSlotTime(family.getBenefitSlotTime())
             .benefitConfirmedAt(family.getBenefitConfirmedAt())
+            .benefitDeliveredAt(family.getBenefitDeliveredAt())
             .waivesBenefit(family.getWaivesBenefit())
             .waivesBenefitNote(family.getWaivesBenefitNote())
             .waivesBenefitAt(family.getWaivesBenefitAt())

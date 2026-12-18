@@ -50,6 +50,7 @@ public class FamilyResponse {
     private Boolean benefitEarlySlot;
     private String benefitSlotTime;
     private LocalDateTime benefitConfirmedAt;
+    private LocalDateTime benefitDeliveredAt;
     private Boolean waivesBenefit;
     private String waivesBenefitNote;
     private LocalDateTime waivesBenefitAt;

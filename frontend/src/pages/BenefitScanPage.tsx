@@ -21,6 +21,13 @@ import familyService from '../services/familyService'
 import { Family } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
 
+function formatDateTime(iso: string) {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
 const STATUS_LABELS: Record<string, string> = {
   CADASTRADA: 'Cadastrada',
   EM_ANALISE: 'Em análise',
@@ -256,6 +263,16 @@ function BenefitScanPage() {
               <Typography variant="body2" color="text.secondary">
                 Endereço: {family.address || '-'}
               </Typography>
+              {(family.benefitCheckedInAt || family.benefitDeliveredAt) && (
+                <Typography variant="body2" sx={{ mt: 1 }}>
+                  {family.benefitCheckedInAt && (
+                    <>📥 Entrada na fila: {formatDateTime(family.benefitCheckedInAt)} · </>
+                  )}
+                  {family.benefitDeliveredAt && (
+                    <>📤 Saída (beneficiada): {formatDateTime(family.benefitDeliveredAt)}</>
+                  )}
+                </Typography>
+              )}
               {status === 'ATENDIDA' && (
                 <Alert severity="success" sx={{ mt: 2 }} icon={<CheckCircleIcon />}>
                   Esta família já foi atendida e marcada como beneficiada.

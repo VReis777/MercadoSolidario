@@ -120,6 +120,9 @@ public class Family {
     @Column(name = "benefit_confirmed_at")
     private LocalDateTime benefitConfirmedAt;
 
+    @Column(name = "benefit_delivered_at")
+    private LocalDateTime benefitDeliveredAt;
+
     @Column(name = "waives_benefit")
     private Boolean waivesBenefit = false;
 

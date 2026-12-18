@@ -168,6 +168,7 @@ public class DistributionService {
         }
 
         family.setStatus(FamilyStatus.ATENDIDA);
+        family.setBenefitDeliveredAt(LocalDateTime.now());
         familyRepository.save(family);
         auditService.logFamilyStatusChanged(familyId, previousStatus, FamilyStatus.ATENDIDA.name());
         return new BenefitDeliveryResponse(distributionId, family.getStatus().name());

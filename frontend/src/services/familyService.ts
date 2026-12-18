@@ -143,6 +143,8 @@ export interface BenefitVerifyResponse {
   maskedCpf?: string
   message: string
   slotTime?: string | null
+  checkedInAt?: string | null
+  deliveredAt?: string | null
 }
 
 const familyService = {

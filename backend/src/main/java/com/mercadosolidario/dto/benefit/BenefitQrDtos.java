@@ -34,6 +34,8 @@ public class BenefitQrDtos {
         String firstName,
         String maskedCpf,
         String message,
-        String slotTime
+        String slotTime,
+        LocalDateTime checkedInAt,
+        LocalDateTime deliveredAt
     ) {}
 }

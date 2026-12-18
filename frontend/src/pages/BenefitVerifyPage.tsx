@@ -17,6 +17,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import familyService, { BenefitVerifyResponse } from '../services/familyService'
 import { getApiErrorMessage } from '../utils/apiError'
 
+function formatDateTime(iso: string) {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
 // Página pública de verificação do QR Code de beneficiado —
 // a família escaneia o QR recebido por WhatsApp/e-mail e confirma o benefício.
 function BenefitVerifyPage() {
@@ -91,6 +98,20 @@ function BenefitVerifyPage() {
                   <Typography sx={{ color: '#1B2A6B', fontWeight: 700, mt: 1 }}>
                     🕒 Horário designado: <strong>{result.slotTime}</strong>
                   </Typography>
+                )}
+                {result.valid && (result.checkedInAt || result.deliveredAt) && (
+                  <Box sx={{ mt: 2, textAlign: 'left', bgcolor: '#F4F1E8', borderRadius: 2, p: 1.5 }}>
+                    {result.checkedInAt && (
+                      <Typography variant="body2" sx={{ color: '#44506B' }}>
+                        📥 Entrada na fila: <strong>{formatDateTime(result.checkedInAt)}</strong>
+                      </Typography>
+                    )}
+                    {result.deliveredAt && (
+                      <Typography variant="body2" sx={{ color: '#44506B' }}>
+                        📤 Saída (benefício entregue): <strong>{formatDateTime(result.deliveredAt)}</strong>
+                      </Typography>
+                    )}
+                  </Box>
                 )}
                 <Typography sx={{ color: '#44506B', mt: 2 }}>
                   {result.message}
