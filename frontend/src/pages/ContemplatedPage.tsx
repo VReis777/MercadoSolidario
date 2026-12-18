@@ -167,6 +167,10 @@ function ContemplatedPage() {
     setError('')
     try {
       const blob = await familyService.exportContemplatedWorkbook()
+      if (!blob.type.includes('spreadsheetml')) {
+        const text = await blob.text()
+        throw new Error(text.slice(0, 200) || 'Resposta inválida do servidor.')
+      }
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
