@@ -27,4 +27,7 @@ public class ProductRequest {
 
     @Size(max = 500)
     private String notes;
+
+    @Size(max = 64)
+    private String barcode;
 }

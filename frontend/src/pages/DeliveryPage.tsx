@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Box,
@@ -36,6 +36,9 @@ function DeliveryPage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [lastScan, setLastScan] = useState('')
+  const scanBuffer = useRef('')
+  const scanIdleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -62,22 +65,44 @@ function DeliveryPage() {
     return () => clearInterval(timer)
   }, [load])
 
+  // Mapa código de barras → produto para o leitor óptico.
+  const barcodeMap = useMemo(() => {
+    const map = new Map<string, Product>()
+    for (const p of products) {
+      const code = (p.barcode || '').trim()
+      if (!code) continue
+      map.set(code, p)
+      const digits = code.replace(/\D/g, '')
+      if (digits && digits !== code) map.set(digits, p)
+    }
+    return map
+  }, [products])
+
   const basketItems = useMemo(
     () => products.filter((p) => p.active && (p.basketQuantity ?? 0) > 0),
     [products],
   )
+
+  // União dos itens da cesta com os bipados (produto pode não ter quantidade por família).
+  const deliveryItems = useMemo(() => {
+    const ids = new Set(basketItems.map((p) => p.id))
+    const extras = products.filter((p) => p.active && !ids.has(p.id) && (Number(quantities[p.id]) || 0) > 0)
+    return [...basketItems, ...extras]
+  }, [basketItems, products, quantities])
 
   const selected = queue.find((f) => f.id === selectedId) ?? null
 
   useEffect(() => {
     if (!selected) {
       setQuantities({})
+      setLastScan('')
       return
     }
+    // Começa zerado: cada item entra na cesta ao bipar o código de barras
+    // (ou ajustando manualmente no campo "Entregue").
     const initial: Record<number, string> = {}
     for (const p of basketItems) {
-      const entitled = p.basketQuantity ?? 0
-      initial[p.id] = String(Math.min(entitled, Math.max(0, p.currentQuantity)))
+      initial[p.id] = '0'
     }
     setQuantities(initial)
   }, [selected?.id, basketItems]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,7 +111,71 @@ function DeliveryPage() {
     setSelectedId(family.id)
     setMessage('')
     setError('')
+    setLastScan('')
   }
+
+  // Processa um código lido: "789123" (1 un) ou "3x789123" (3 un).
+  const handleScan = useCallback((raw: string) => {
+    const scanned = raw.trim()
+    if (!scanned) return
+    const match = scanned.match(/^(\d{1,2})\s?[xX]\s*(.+)$/)
+    const qty = match ? Math.min(99, Math.max(1, parseInt(match[1], 10))) : 1
+    const code = (match ? match[2] : scanned).trim()
+    const product = barcodeMap.get(code) ?? barcodeMap.get(code.replace(/\D/g, ''))
+    if (!product) {
+      setError(`Código "${scanned}" não encontrado no estoque. Cadastre o código de barras do produto em Estoque.`)
+      setLastScan(`❌ ${scanned} — não cadastrado`)
+      return
+    }
+    const entitled = product.basketQuantity ?? null
+    const current = Math.max(0, Math.floor(Number(quantities[product.id]) || 0))
+    let next = current + qty
+    if (entitled != null && entitled > 0 && next > entitled) {
+      next = entitled
+      setError(`Limite por família atingido em "${product.name}" (${entitled} ${product.unit}).`)
+    } else {
+      setError('')
+    }
+    setQuantities((prev) => ({ ...prev, [product.id]: String(next) }))
+    setLastScan(`✓ ${product.name} — ${next} ${product.unit}${qty > 1 ? ` (+${qty})` : ''}`)
+  }, [barcodeMap, quantities])
+
+  // Leitor de código de barras = teclado rápido + Enter. Ignora quando o
+  // foco está num campo de texto (para não atrapalhar a digitação manual).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const typing = target && (
+        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' || target.isContentEditable
+      )
+      if (typing || saving || !selected) {
+        scanBuffer.current = ''
+        return
+      }
+      if (event.key === 'Enter') {
+        const raw = scanBuffer.current
+        scanBuffer.current = ''
+        if (scanIdleTimer.current) clearTimeout(scanIdleTimer.current)
+        if (raw.trim()) handleScan(raw)
+        return
+      }
+      if (event.key === 'Backspace') {
+        scanBuffer.current = scanBuffer.current.slice(0, -1)
+        return
+      }
+      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        scanBuffer.current += event.key
+        if (scanIdleTimer.current) clearTimeout(scanIdleTimer.current)
+        scanIdleTimer.current = setTimeout(() => { scanBuffer.current = '' }, 2000)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (scanIdleTimer.current) clearTimeout(scanIdleTimer.current)
+    }
+  }, [selected, saving, handleScan])
 
   const confirmDelivery = async () => {
     if (!selected || saving) return
@@ -94,7 +183,7 @@ function DeliveryPage() {
     setError('')
     setMessage('')
     try {
-      const items = basketItems
+      const items = deliveryItems
         .map((p) => ({ productId: p.id, quantity: Math.max(0, Math.floor(Number(quantities[p.id]) || 0)) }))
         .filter((item) => item.quantity > 0)
       await familyService.deliverBenefit(selected.id, items)
@@ -121,8 +210,8 @@ function DeliveryPage() {
   return (
     <PageShell title="Entrega de Beneficiados">
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Famílias que já fizeram check-in pelo QR no celular aparecem aqui, em ordem de chegada.
-        Confira a cesta, ajuste só o que a família não levou e confirme — o estoque é baixado e a família é marcada como beneficiada.
+        Famílias que já fizeram check-in pelo QR aparecem aqui, em ordem de chegada.
+        Clique na família e bipe os produtos com o leitor de código de barras — ao confirmar, o estoque é baixado e a família é marcada como beneficiada.
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -177,32 +266,37 @@ function DeliveryPage() {
                     <Chip icon={<CheckCircleIcon />} color="success" variant="outlined" label="Em atendimento" />
                   </Stack>
 
-                  {basketItems.length === 0 ? (
+                  <Alert severity="info" sx={{ mb: 2 }}>
+                    <strong>Modo bipagem:</strong> passe o leitor de código de barras nos produtos que entram na cesta.
+                    Para várias unidades do mesmo item, digite a quantidade + <strong>x</strong> antes de bipar
+                    (ex.: <strong>3x</strong> e depois o código). Também dá para ajustar manualmente no campo "Entregue".
+                    {lastScan && <Typography component="div" variant="body2" sx={{ mt: 0.5 }}><strong>Último bipe:</strong> {lastScan}</Typography>}
+                  </Alert>
+
+                  {deliveryItems.length === 0 ? (
                     <Alert severity="warning">
-                      Nenhum item com "quantidade por família" configurado. Defina em Painel → Itens da cesta.
+                      Nenhum item configurado. Cadastre produtos e códigos de barras em Estoque.
                     </Alert>
                   ) : (
                     <>
-                      <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                        Ajuste apenas o que a família <strong>não levou</strong> — o resto já está certo.
-                      </Typography>
                       <List dense disablePadding>
-                        {basketItems.map((p) => {
-                          const entitled = p.basketQuantity ?? 0
+                        {deliveryItems.map((p) => {
+                          const entitled = p.basketQuantity ?? null
+                          const delivered = Math.max(0, Math.floor(Number(quantities[p.id]) || 0))
                           const stock = Math.max(0, p.currentQuantity)
                           return (
                             <ListItemButton key={p.id} disableRipple sx={{ borderRadius: 1 }}>
                               <ListItemText
                                 primary={p.name}
-                                secondary={`Direito: ${entitled} ${p.unit} · Estoque: ${stock} ${p.unit}`}
+                                secondary={`Direito: ${entitled ?? '—'} ${p.unit} · Estoque: ${stock} ${p.unit}${entitled != null ? ` · Faltam: ${Math.max(0, entitled - delivered)}` : ''}`}
                               />
                               <TextField
                                 size="small"
                                 type="number"
                                 label="Entregue"
-                                value={quantities[p.id] ?? ''}
+                                value={quantities[p.id] ?? '0'}
                                 onChange={(e) => setQuantities({ ...quantities, [p.id]: e.target.value })}
-                                inputProps={{ min: 0, max: entitled, step: 1, style: { width: 84, textAlign: 'center' } }}
+                                inputProps={{ min: 0, max: entitled ?? undefined, step: 1, style: { width: 84, textAlign: 'center' } }}
                                 sx={{ width: 110 }}
                               />
                             </ListItemButton>

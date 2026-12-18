@@ -192,6 +192,7 @@ public class StockService {
         if (request.getNotes() != null) {
             product.setNotes(trimToNull(request.getNotes()));
         }
+        product.setBarcode(trimToNull(request.getBarcode()));
     }
 
     private Product requireProduct(Long id) {
@@ -206,7 +207,8 @@ public class StockService {
             product.getId(), product.getName(), product.getCategory(), product.getUnit(),
             current, minimum, product.getBasketQuantity(),
             Boolean.TRUE.equals(product.getActive()), current <= minimum,
-            product.getCreatedAt(), product.getUpdatedAt(), product.getNotes()
+            product.getCreatedAt(), product.getUpdatedAt(), product.getNotes(),
+            product.getBarcode()
         );
     }
 

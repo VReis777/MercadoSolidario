@@ -13,6 +13,7 @@ export interface Product {
   createdAt: string
   updatedAt: string
   notes?: string
+  barcode?: string
 }
 
 export type MovementType =
@@ -50,6 +51,7 @@ export interface ProductRequest {
   minimumQuantity: number
   basketQuantity?: number
   notes?: string
+  barcode?: string
 }
 
 export interface StockImportChange {

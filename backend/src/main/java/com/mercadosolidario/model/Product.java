@@ -44,6 +44,9 @@ public class Product {
     @Column(name = "notes", length = 500)
     private String notes;
 
+    @Column(length = 64)
+    private String barcode;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

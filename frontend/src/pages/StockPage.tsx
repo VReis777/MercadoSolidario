@@ -51,7 +51,7 @@ const movementLabels: Record<MovementType, string> = {
   DEVOLUCAO: 'Devolução',
 }
 
-const emptyProduct: ProductRequest = { name: '', category: '', unit: '', minimumQuantity: 0 }
+const emptyProduct: ProductRequest = { name: '', category: '', unit: '', minimumQuantity: 0, barcode: '' }
 
 function StockPage() {
 
@@ -160,7 +160,7 @@ function StockPage() {
   const openProductForm = (product?: Product) => {
     setEditingProduct(product || null)
     setProductForm(product
-      ? { name: product.name, category: product.category || '', unit: product.unit, minimumQuantity: product.minimumQuantity, basketQuantity: product.basketQuantity }
+      ? { name: product.name, category: product.category || '', unit: product.unit, minimumQuantity: product.minimumQuantity, basketQuantity: product.basketQuantity, barcode: product.barcode || '' }
       : emptyProduct)
     setMovementError('')
     setProductDialog(true)
@@ -343,6 +343,7 @@ function StockPage() {
                         <Typography sx={{ mt: 2 }}>
                           Saldo: <strong>{product.currentQuantity} {product.unit}</strong> · Mínimo: {product.minimumQuantity} {product.unit}
                           {product.basketQuantity != null && product.basketQuantity > 0 && ` · Cesta: ${product.basketQuantity}/família`}
+                          {product.barcode && ` · Cód. barras: ${product.barcode}`}
                         </Typography>
                         {(() => {
                           const goal = goalItems.find((item) => item.productId === product.id)
@@ -421,6 +422,7 @@ function StockPage() {
               <TextField required fullWidth label="Unidade de medida" placeholder="Ex.: unidade, kg, pacote" value={productForm.unit} onChange={(event) => setProductForm({ ...productForm, unit: event.target.value })} inputProps={{ maxLength: 50 }} />
               <TextField required fullWidth type="number" label="Estoque mínimo" value={productForm.minimumQuantity} onChange={(event) => setProductForm({ ...productForm, minimumQuantity: Number(event.target.value) })} inputProps={{ min: 0, step: 1 }} />
               <TextField fullWidth type="number" label="Quantidade por família (cesta)" value={productForm.basketQuantity ?? ''} onChange={(event) => setProductForm({ ...productForm, basketQuantity: event.target.value === '' ? undefined : Number(event.target.value) })} helperText="Quanto cada família contemplada deve levar deste item. Em branco = fora da cesta." inputProps={{ min: 0, step: 1 }} />
+              <TextField fullWidth label="Código de barras" value={productForm.barcode ?? ''} onChange={(event) => setProductForm({ ...productForm, barcode: event.target.value })} helperText="EAN/UPC do produto — bipado na entrega para baixar o estoque. Em branco = não bipável." inputProps={{ maxLength: 64 }} />
               {!editingProduct && <Alert severity="info">O produto começa com saldo zero; use uma movimentação de entrada para registrar estoque.</Alert>}
             </Stack>
           </DialogContent>

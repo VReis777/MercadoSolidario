@@ -14,5 +14,6 @@ public record ProductResponse(
     boolean lowStock,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
-    String notes
+    String notes,
+    String barcode
 ) {}

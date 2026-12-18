@@ -141,8 +141,8 @@ export const panelModules: PanelModule[] = [
   },
   {
     id: 'delivery',
-    title: 'Entrega da Cesta',
-    description: 'Fila de famílias no dia da entrega e baixa da cesta',
+    title: 'Entrega de Beneficiados',
+    description: 'Fila de famílias no dia da entrega e baixa por código de barras',
     icon: <ShoppingBasketIcon />,
     path: '/cesta',
     requiredRoles: ['ROLE_ADMIN', 'ROLE_RH_TESOURARIA', 'ROLE_DIACONO'],
