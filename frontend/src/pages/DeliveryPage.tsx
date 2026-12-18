@@ -32,6 +32,7 @@ import { getApiErrorMessage } from '../utils/apiError'
 // e marca a família como beneficiada.
 function DeliveryPage() {
   const [queue, setQueue] = useState<Family[]>([])
+  const [contemplated, setContemplated] = useState<Family[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [quantities, setQuantities] = useState<Record<number, string>>({})
@@ -45,11 +46,13 @@ function DeliveryPage() {
 
   const load = useCallback(async () => {
     try {
-      const [families, items] = await Promise.all([
+      const [families, items, all] = await Promise.all([
         familyService.deliveryQueue(),
         stockService.listProducts(),
+        familyService.contemplated(),
       ])
       setQueue(families)
+      setContemplated(all)
       setProducts(items)
       setSelectedId((current) => {
         if (current != null && families.some((f) => f.id === current)) return current
@@ -96,6 +99,12 @@ function DeliveryPage() {
   }, [basketItems, products, quantities])
 
   const selected = queue.find((f) => f.id === selectedId) ?? null
+
+  const stats = useMemo(() => ({
+    total: contemplated.length,
+    benefited: contemplated.filter((f) => f.status === 'ATENDIDA').length,
+    waiting: contemplated.filter((f) => f.status === 'CONTEMPLADA').length,
+  }), [contemplated])
 
   useEffect(() => {
     if (!selected) {
@@ -221,6 +230,13 @@ function DeliveryPage() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {message && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setMessage('')}>{message}</Alert>}
+
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
+        <Chip color="success" variant="outlined" label={`Beneficiadas: ${stats.benefited}`} />
+        <Chip color="info" variant="outlined" label={`Na fila: ${queue.length}`} />
+        <Chip color="warning" variant="outlined" label={`Ainda não chegaram: ${stats.waiting}`} />
+        <Chip variant="outlined" label={`Total contempladas: ${stats.total}`} />
+      </Stack>
 
       {loading ? (
         <Box sx={{ textAlign: 'center', py: 6 }}><CircularProgress /></Box>

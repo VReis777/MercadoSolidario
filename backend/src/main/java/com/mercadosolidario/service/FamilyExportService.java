@@ -25,6 +25,7 @@ import java.util.List;
 public class FamilyExportService {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
     private final FamilyRepository familyRepository;
 
@@ -119,6 +120,7 @@ public class FamilyExportService {
         String[] headers = {
             "Nome do responsável", "CPF", "Telefone", "E-mail", "Endereço",
             "Pessoas na família", "Renda familiar (R$)", "Horário designado",
+            "Check-in (entrada)", "Check-out (saída)", "Compareceu?",
             "Prioridade", "Confirmou presença?", "Data da confirmação", "Status"
         };
 
@@ -150,6 +152,12 @@ public class FamilyExportService {
                 row.createCell(c++).setCellValue(f.getHouseholdSize() == null ? "" : f.getHouseholdSize().toString());
                 row.createCell(c++).setCellValue(money(f.getTotalIncome()));
                 row.createCell(c++).setCellValue(nvl(f.getBenefitSlotTime()));
+                row.createCell(c++).setCellValue(f.getBenefitCheckedInAt() == null
+                    ? "" : f.getBenefitCheckedInAt().format(DATE_TIME_FMT));
+                row.createCell(c++).setCellValue(f.getBenefitDeliveredAt() == null
+                    ? "" : f.getBenefitDeliveredAt().format(DATE_TIME_FMT));
+                row.createCell(c++).setCellValue(f.getBenefitDeliveredAt() != null ? "Sim"
+                    : f.getBenefitCheckedInAt() != null ? "Na fila" : "Não");
                 row.createCell(c++).setCellValue(f.getBenefitEarlySlot() != null && f.getBenefitEarlySlot()
                     ? "Sim" : "Não");
                 row.createCell(c++).setCellValue(f.getBenefitConfirmedAt() != null ? "Sim" : "Não");
