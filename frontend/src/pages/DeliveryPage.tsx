@@ -8,6 +8,7 @@ import {
   Chip,
   CircularProgress,
   Grid,
+  IconButton,
   List,
   ListItemButton,
   ListItemText,
@@ -17,6 +18,8 @@ import {
   Typography,
 } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
 import PageShell from '../components/PageShell'
 import familyService from '../services/familyService'
 import stockService, { Product } from '../services/stockService'
@@ -268,8 +271,9 @@ function DeliveryPage() {
 
                   <Alert severity="info" sx={{ mb: 2 }}>
                     <strong>Modo bipagem:</strong> passe o leitor de código de barras nos produtos que entram na cesta.
-                    Para várias unidades do mesmo item, digite a quantidade + <strong>x</strong> antes de bipar
-                    (ex.: <strong>3x</strong> e depois o código). Também dá para ajustar manualmente no campo "Entregue".
+                    Para ajustar a quantidade use os botões <strong>− / +</strong> ao lado de cada item
+                    (ou digite a quantidade + <strong>x</strong> antes de bipar, ex.: <strong>3x</strong> + código).
+                    Errou? É só voltar com o <strong>−</strong>. Também dá para digitar direto no campo "Entregue".
                     {lastScan && <Typography component="div" variant="body2" sx={{ mt: 0.5 }}><strong>Último bipe:</strong> {lastScan}</Typography>}
                   </Alert>
 
@@ -283,22 +287,42 @@ function DeliveryPage() {
                         {deliveryItems.map((p) => {
                           const entitled = p.basketQuantity ?? null
                           const delivered = Math.max(0, Math.floor(Number(quantities[p.id]) || 0))
+                          const over = entitled != null && delivered > entitled ? delivered - entitled : 0
                           const stock = Math.max(0, p.currentQuantity)
                           return (
                             <ListItemButton key={p.id} disableRipple sx={{ borderRadius: 1 }}>
                               <ListItemText
                                 primary={p.name}
-                                secondary={`Direito: ${entitled ?? '—'} ${p.unit} · Estoque: ${stock} ${p.unit}${entitled != null ? ` · Faltam: ${Math.max(0, entitled - delivered)}` : ''}`}
+                                secondary={over > 0
+                                  ? `Direito: ${entitled} ${p.unit} · Estoque: ${stock} ${p.unit} · ⚠ acima do direito: +${over}`
+                                  : `Direito: ${entitled ?? '—'} ${p.unit} · Estoque: ${stock} ${p.unit}${entitled != null ? ` · Faltam: ${Math.max(0, entitled - delivered)}` : ''}`}
                               />
-                              <TextField
-                                size="small"
-                                type="number"
-                                label="Entregue"
-                                value={quantities[p.id] ?? '0'}
-                                onChange={(e) => setQuantities({ ...quantities, [p.id]: e.target.value })}
-                                inputProps={{ min: 0, max: entitled ?? undefined, step: 1, style: { width: 84, textAlign: 'center' } }}
-                                sx={{ width: 110 }}
-                              />
+                              <Stack direction="row" alignItems="center" spacing={0.5}>
+                                <IconButton
+                                  size="small"
+                                  aria-label={`Diminuir ${p.name}`}
+                                  onClick={() => setQuantities({ ...quantities, [p.id]: String(Math.max(0, delivered - 1)) })}
+                                  disabled={delivered <= 0}
+                                >
+                                  <RemoveIcon fontSize="small" />
+                                </IconButton>
+                                <TextField
+                                  size="small"
+                                  type="number"
+                                  label="Entregue"
+                                  value={quantities[p.id] ?? '0'}
+                                  onChange={(e) => setQuantities({ ...quantities, [p.id]: e.target.value })}
+                                  inputProps={{ min: 0, step: 1, style: { width: 56, textAlign: 'center' } }}
+                                  sx={{ width: 90 }}
+                                />
+                                <IconButton
+                                  size="small"
+                                  aria-label={`Aumentar ${p.name}`}
+                                  onClick={() => setQuantities({ ...quantities, [p.id]: String(delivered + 1) })}
+                                >
+                                  <AddIcon fontSize="small" />
+                                </IconButton>
+                              </Stack>
                             </ListItemButton>
                           )
                         })}
