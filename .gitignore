@@ -46,3 +46,14 @@ backup/
 *.MOV
 Screenshot*.png
 mercado-solidario-backup*.json
+
+# Artefatos locais do sender WhatsApp e arquivos soltos na raiz
+/*.png
+race-tmp/
+whatsapp-sender/wa-web-profile/
+whatsapp-sender/envios-manuais/
+whatsapp-sender/email-2/
+whatsapp-sender/tmp-benefit-qr/
+whatsapp-sender/qr-email/
+whatsapp-sender/qr-kits/
+whatsapp-sender/*.png

@@ -81,7 +81,17 @@ public class StockService {
         apply(product, request);
         Product saved = productRepository.save(product);
         audit("PRODUCT_UPDATED", "Product", saved.getId(), actor());
-        return toProductResponse(saved);
+        Integer initial = request.getInitialQuantity();
+        if (initial != null && initial > 0) {
+            StockMovementRequest movement = new StockMovementRequest();
+            movement.setProductId(saved.getId());
+            movement.setType(MovementType.AJUSTE);
+            movement.setAdjustmentDirection(StockMovementRequest.AdjustmentDirection.ENTRADA);
+            movement.setQuantity(initial);
+            movement.setReason("Estoque informado na edição do produto");
+            registerMovement(movement, null);
+        }
+        return toProductResponse(productRepository.findById(saved.getId()).orElse(saved));
     }
 
     @Transactional

@@ -191,7 +191,7 @@ function StockPage() {
         setMessage('Produto atualizado.')
       } else {
         await stockService.createProduct(productForm)
-        setMessage('Produto cadastrado com saldo inicial zero. Registre uma entrada para adicionar quantidade.')
+        setMessage(productForm.initialQuantity ? 'Produto cadastrado com o estoque informado.' : 'Produto cadastrado. Registre uma entrada para adicionar quantidade.')
       }
       setProductDialog(false)
       await loadStock()
@@ -437,12 +437,9 @@ function StockPage() {
               <TextField required fullWidth label="Nome" value={productForm.name} onChange={(event) => setProductForm({ ...productForm, name: event.target.value })} inputProps={{ maxLength: 255 }} />
               <TextField fullWidth label="Categoria" value={productForm.category} onChange={(event) => setProductForm({ ...productForm, category: event.target.value })} inputProps={{ maxLength: 100 }} />
               <TextField required fullWidth label="Unidade de medida" placeholder="Ex.: unidade, kg, pacote" value={productForm.unit} onChange={(event) => setProductForm({ ...productForm, unit: event.target.value })} inputProps={{ maxLength: 50 }} />
-              <TextField required fullWidth type="number" label="Estoque mínimo" value={productForm.minimumQuantity} onChange={(event) => setProductForm({ ...productForm, minimumQuantity: Number(event.target.value) })} inputProps={{ min: 0, step: 1 }} />
+              <TextField fullWidth type="number" label="Quantidade total em estoque" value={productForm.initialQuantity ?? 0} onChange={(event) => setProductForm({ ...productForm, initialQuantity: Number(event.target.value) })} helperText="Quanto você já tem do item hoje. Vira uma entrada no estoque — 0 não movimenta." inputProps={{ min: 0, step: 1 }} />
+              <TextField fullWidth type="number" label="Estoque mínimo" value={productForm.minimumQuantity} onChange={(event) => setProductForm({ ...productForm, minimumQuantity: Number(event.target.value) })} helperText="Alerta de reposição — pode deixar 0." inputProps={{ min: 0, step: 1 }} />
               <TextField fullWidth label="Código de barras" value={productForm.barcode ?? ''} onChange={(event) => setProductForm({ ...productForm, barcode: event.target.value })} helperText="EAN/UPC do produto — bipado na entrega para baixar o estoque. Em branco = não bipável." inputProps={{ maxLength: 64 }} />
-              {!editingProduct && (
-                <TextField fullWidth type="number" label="Quantidade total em estoque" value={productForm.initialQuantity ?? 0} onChange={(event) => setProductForm({ ...productForm, initialQuantity: Number(event.target.value) })} helperText="Quanto você já tem do item hoje. Em branco/0 começa zerado — depois dá para ajustar em 'Registrar movimentação'." inputProps={{ min: 0, step: 1 }} />
-              )}
-              {!editingProduct && <Alert severity="info">O produto começa com saldo zero; use uma movimentação de entrada para registrar estoque.</Alert>}
             </Stack>
           </DialogContent>
           <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
