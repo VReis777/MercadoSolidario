@@ -30,4 +30,7 @@ public class ProductRequest {
 
     @Size(max = 64)
     private String barcode;
+
+    @Min(value = 0, message = "Estoque inicial não pode ser negativo")
+    private Integer initialQuantity;
 }

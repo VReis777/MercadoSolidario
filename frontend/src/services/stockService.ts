@@ -53,6 +53,7 @@ export interface ProductRequest {
   basketQuantity?: number
   notes?: string
   barcode?: string
+  initialQuantity?: number
 }
 
 export interface StockImportChange {
