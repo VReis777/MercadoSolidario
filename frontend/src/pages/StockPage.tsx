@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FocusEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Box,
@@ -68,6 +68,7 @@ function StockPage() {
   const [productDialog, setProductDialog] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [productForm, setProductForm] = useState<ProductRequest>(emptyProduct)
+  const barcodeInputRef = useRef<HTMLInputElement>(null)
   const [movementDialog, setMovementDialog] = useState(false)
   const [confirmMovement, setConfirmMovement] = useState(false)
   const [movementForm, setMovementForm] = useState<MovementRequest>({
@@ -439,7 +440,23 @@ function StockPage() {
               <TextField required fullWidth label="Unidade de medida" placeholder="Ex.: unidade, kg, pacote" value={productForm.unit} onChange={(event) => setProductForm({ ...productForm, unit: event.target.value })} inputProps={{ maxLength: 50 }} />
               <TextField fullWidth type="number" label="Quantidade total em estoque" value={productForm.initialQuantity ?? 0} onChange={(event) => setProductForm({ ...productForm, initialQuantity: Number(event.target.value) })} helperText="Quanto você já tem do item hoje. Vira uma entrada no estoque — 0 não movimenta." inputProps={{ min: 0, step: 1 }} />
               <TextField fullWidth type="number" label="Estoque mínimo" value={productForm.minimumQuantity} onChange={(event) => setProductForm({ ...productForm, minimumQuantity: Number(event.target.value) })} helperText="Alerta de reposição — pode deixar 0." inputProps={{ min: 0, step: 1 }} />
-              <TextField fullWidth label="Código de barras" value={productForm.barcode ?? ''} onChange={(event) => setProductForm({ ...productForm, barcode: event.target.value })} helperText="EAN/UPC do produto — bipado na entrega para baixar o estoque. Em branco = não bipável." inputProps={{ maxLength: 64 }} />
+              <TextField
+                fullWidth
+                label="Código de barras (EAN)"
+                value={productForm.barcode ?? ''}
+                onChange={(event) => setProductForm({ ...productForm, barcode: event.target.value })}
+                helperText="Clique em 'Bipar código' e passe o produto no leitor — o número entra sozinho. Salvar associa o código a este item."
+                inputRef={barcodeInputRef}
+                inputProps={{ maxLength: 64, onFocus: (e: FocusEvent<HTMLInputElement>) => e.target.select() }}
+              />
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ alignSelf: 'flex-start' }}
+                onClick={() => { barcodeInputRef.current?.focus(); barcodeInputRef.current?.select() }}
+              >
+                Bipar código de barras
+              </Button>
             </Stack>
           </DialogContent>
           <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
