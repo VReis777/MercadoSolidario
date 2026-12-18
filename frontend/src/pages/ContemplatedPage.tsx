@@ -25,6 +25,7 @@ import {
   Typography,
 } from '@mui/material'
 import SendIcon from '@mui/icons-material/Send'
+import DownloadIcon from '@mui/icons-material/Download'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import PhoneIcon from '@mui/icons-material/Phone'
 import PageShell from '../components/PageShell'
@@ -75,6 +76,7 @@ function ContemplatedPage() {
   const [sendResults, setSendResults] = useState<Map<number, BenefitQrSendItem>>(new Map())
   const [onlyPending, setOnlyPending] = useState(true)
   const [assigning, setAssigning] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -156,6 +158,27 @@ function ContemplatedPage() {
       setError(getApiErrorMessage(e, 'Não foi possível atribuir os horários.'))
     } finally {
       setAssigning(false)
+    }
+  }
+
+  const exportExcel = async () => {
+    if (exporting) return
+    setExporting(true)
+    setError('')
+    try {
+      const blob = await familyService.exportContemplatedWorkbook()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `contempladas-${new Date().toISOString().slice(0, 10)}.xlsx`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setError(getApiErrorMessage(e, 'Não foi possível exportar a planilha.'))
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -287,6 +310,14 @@ function ContemplatedPage() {
             disabled={assigning || contemplatedCount + inServiceCount === 0}
           >
             {assigning ? 'Atribuindo…' : 'Atribuir horários'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<DownloadIcon />}
+            onClick={exportExcel}
+            disabled={exporting}
+          >
+            {exporting ? 'Exportando…' : 'Excel'}
           </Button>
           <Button
             variant="contained"

@@ -73,6 +73,16 @@ public class FamilyController {
             .body(data);
     }
 
+    @GetMapping("/export-contemplated")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
+    public ResponseEntity<byte[]> exportContemplated() {
+        byte[] data = familyExportService.exportContemplatedWorkbook();
+        return ResponseEntity.ok()
+            .header("Content-Disposition", "attachment; filename=\"contempladas.xlsx\"")
+            .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            .body(data);
+    }
+
     @GetMapping("/referral-projects")
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA', 'DIACONO')")
     public java.util.List<String> referralProjects() {

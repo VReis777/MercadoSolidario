@@ -196,6 +196,11 @@ const familyService = {
     return response.data as Blob
   },
 
+  exportContemplatedWorkbook: async (): Promise<Blob> => {
+    const response = await api.get('/families/export-contemplated', { responseType: 'blob' })
+    return response.data as Blob
+  },
+
   lookupByBenefitCode: async (code: string): Promise<Family> => {
     const response = await api.get<Family>(`/families/benefit-lookup/${encodeURIComponent(code)}`)
     return response.data
