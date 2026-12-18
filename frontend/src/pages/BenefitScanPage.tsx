@@ -114,19 +114,15 @@ function BenefitScanPage() {
     }
   }
 
-  const act = async (kind: 'checkin' | 'complete') => {
+  const checkin = async () => {
     if (!family) return
     setActing(true)
     setError('')
     setMessage('')
     try {
-      const updated = kind === 'checkin'
-        ? await familyService.benefitCheckin(family.id)
-        : await familyService.benefitComplete(family.id)
+      const updated = await familyService.benefitCheckin(family.id)
       setFamily(updated)
-      setMessage(kind === 'checkin'
-        ? 'Check-in registrado — família em atendimento.'
-        : 'Atendimento concluído — família marcada como beneficiada! 🎉')
+      setMessage('Check-in registrado — família entrou na fila de entrega. A saída é confirmada em Entrega de Beneficiados.')
     } catch (actionError) {
       setError(getApiErrorMessage(actionError, 'Não foi possível registrar.'))
     } finally {
@@ -281,38 +277,16 @@ function BenefitScanPage() {
               {canCheckin && (
                 <Button
                   variant="contained" color="primary" fullWidth sx={{ mt: 2, fontWeight: 700 }}
-                  onClick={() => void act('checkin')}
+                  onClick={() => void checkin()}
                   disabled={acting}
                 >
-                  {acting ? 'Registrando…' : 'Check-in — iniciar atendimento'}
+                  {acting ? 'Registrando…' : 'Check-in — entrar na fila de entrega'}
                 </Button>
               )}
               {status === 'EM_ATENDIMENTO' && (
-                <Button
-                  variant="contained" color="success" fullWidth sx={{ mt: 2, fontWeight: 700 }}
-                  onClick={() => void act('complete')}
-                  disabled={acting}
-                >
-                  {acting ? 'Registrando…' : 'Concluir — marcar como beneficiada'}
-                </Button>
-              )}
-              {status === 'CONTEMPLADA' && (
-                <>
-                  <Button
-                    variant="contained" color="primary" fullWidth sx={{ mt: 2, fontWeight: 700 }}
-                    onClick={() => void act('checkin')}
-                    disabled={acting}
-                  >
-                    {acting ? 'Registrando…' : 'Check-in — iniciar atendimento'}
-                  </Button>
-                  <Button
-                    variant="outlined" color="success" fullWidth sx={{ mt: 1, fontWeight: 700 }}
-                    onClick={() => void act('complete')}
-                    disabled={acting}
-                  >
-                    {acting ? 'Registrando…' : 'Concluir direto — beneficiada'}
-                  </Button>
-                </>
+                <Alert severity="info" sx={{ mt: 2 }}>
+                  Família na fila de entrega — o check-out é feito na tela Entrega de Beneficiados após a bipagem dos itens.
+                </Alert>
               )}
               <Button
                 variant="outlined" color="primary" fullWidth sx={{ mt: 2, fontWeight: 700 }}

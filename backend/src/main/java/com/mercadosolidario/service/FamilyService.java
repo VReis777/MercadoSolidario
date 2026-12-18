@@ -535,6 +535,10 @@ public class FamilyService {
         if (newStatus == FamilyStatus.EM_ATENDIMENTO) {
             family.setBenefitCheckedInAt(LocalDateTime.now());
         }
+        // Qualquer caminho que marque a família como beneficiada registra a saída.
+        if (newStatus == FamilyStatus.ATENDIDA && family.getBenefitDeliveredAt() == null) {
+            family.setBenefitDeliveredAt(LocalDateTime.now());
+        }
         // Ao desfazer a entrega, limpa o horário do check-out.
         if (currentStatus == FamilyStatus.ATENDIDA && newStatus != FamilyStatus.ATENDIDA) {
             family.setBenefitDeliveredAt(null);

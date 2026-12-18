@@ -86,10 +86,12 @@ function DeliveryPage() {
     return map
   }, [products])
 
-  const basketItems = useMemo(
-    () => products.filter((p) => p.active && (p.basketQuantity ?? 0) > 0),
-    [products],
-  )
+  // Itens da entrega: os que têm "quantidade por família" configurada.
+  // Se nenhum estiver configurado, usa o catálogo ativo inteiro como checklist.
+  const basketItems = useMemo(() => {
+    const configured = products.filter((p) => p.active && (p.basketQuantity ?? 0) > 0)
+    return configured.length > 0 ? configured : products.filter((p) => p.active)
+  }, [products])
 
   // União dos itens da cesta com os bipados (produto pode não ter quantidade por família).
   const deliveryItems = useMemo(() => {
@@ -106,14 +108,26 @@ function DeliveryPage() {
     waiting: contemplated.filter((f) => f.status === 'CONTEMPLADA').length,
   }), [contemplated])
 
+  const quantitiesInitFor = useRef<number | null>(null)
   useEffect(() => {
     if (!selected) {
       setQuantities({})
-      setLastScan('')
+      quantitiesInitFor.current = null
       return
     }
-    // Começa zerado: cada item entra na cesta ao bipar o código de barras
-    // (ou ajustando manualmente no campo "Entregue").
+    // A cada seleção de família zera a cesta. Quando só o catálogo recarrega
+    // (poll de 15s), preserva o que já foi bipado e só garante chave dos itens novos.
+    if (quantitiesInitFor.current === selected.id) {
+      setQuantities((prev) => {
+        const next = { ...prev }
+        for (const p of basketItems) {
+          if (next[p.id] === undefined) next[p.id] = '0'
+        }
+        return next
+      })
+      return
+    }
+    quantitiesInitFor.current = selected.id
     const initial: Record<number, string> = {}
     for (const p of basketItems) {
       initial[p.id] = '0'
@@ -298,7 +312,7 @@ function DeliveryPage() {
 
                   {deliveryItems.length === 0 ? (
                     <Alert severity="warning">
-                      Nenhum item configurado. Cadastre produtos e códigos de barras em Estoque.
+                      Nenhum produto ativo cadastrado. Cadastre produtos e códigos de barras em Estoque.
                     </Alert>
                   ) : (
                     <>
