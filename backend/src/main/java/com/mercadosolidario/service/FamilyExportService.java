@@ -1,7 +1,7 @@
 package com.mercadosolidario.service;
 
 import com.mercadosolidario.model.Family;
-import com.mercadosolidario.model.FamilyStatus;
+import com.mercadosolidario.model.enums.FamilyStatus;
 import com.mercadosolidario.repository.FamilyRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.CellStyle;
