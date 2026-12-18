@@ -15,11 +15,19 @@ import com.mercadosolidario.repository.ProductRepository;
 import com.mercadosolidario.repository.StockMovementRepository;
 import com.mercadosolidario.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayOutputStream;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -50,6 +58,7 @@ public class StockService {
         apply(product, request);
         product.setCurrentQuantity(0);
         product.setActive(true);
+        product.setPickCode(nextPickCode());
         Product saved = productRepository.save(product);
         audit("PRODUCT_CREATED", "Product", saved.getId(), actor());
         return toProductResponse(saved);
@@ -195,6 +204,99 @@ public class StockService {
         product.setBarcode(trimToNull(request.getBarcode()));
     }
 
+    /**
+     * Garante que todo produto tenha código de bipagem (001, 002...),
+     * preenchendo os que ficaram sem na ordem de cadastro. Idempotente.
+     */
+    @Transactional
+    public void ensurePickCodes() {
+        List<Product> products = productRepository.findAll().stream()
+            .sorted(Comparator.comparing(Product::getId,
+                Comparator.nullsLast(Comparator.naturalOrder())))
+            .toList();
+        int next = nextPickCodeNumber(products);
+        boolean changed = false;
+        for (Product product : products) {
+            if (product.getPickCode() == null || product.getPickCode().isBlank()) {
+                product.setPickCode(formatPickCode(next++));
+                changed = true;
+            }
+        }
+        if (changed) {
+            productRepository.saveAll(products);
+        }
+    }
+
+    /** Lista de referência para bipagem: código curto, produto e saldo em estoque. */
+    @Transactional(readOnly = true)
+    public byte[] pickListWorkbook() {
+        List<Product> products = productRepository.findAll().stream()
+            .sorted(Comparator.comparing(Product::getId,
+                Comparator.nullsLast(Comparator.naturalOrder())))
+            .toList();
+
+        String[] headers = {
+            "Código", "Produto", "Unidade", "Estoque atual",
+            "Qtd. por família", "Código de barras"
+        };
+
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("Bipagem");
+
+            CellStyle headerStyle = wb.createCellStyle();
+            Font font = wb.createFont();
+            font.setBold(true);
+            headerStyle.setFont(font);
+
+            Row header = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                header.createCell(i).setCellValue(headers[i]);
+                sheet.setColumnWidth(i, Math.min(40, Math.max(12, headers[i].length() + 4)) * 256);
+            }
+            header.forEach(cell -> cell.setCellStyle(headerStyle));
+            sheet.createFreezePane(0, 1);
+
+            int r = 1;
+            for (Product p : products) {
+                Row row = sheet.createRow(r++);
+                int c = 0;
+                row.createCell(c++).setCellValue(p.getPickCode() == null ? "" : p.getPickCode());
+                row.createCell(c++).setCellValue(p.getName() == null ? "" : p.getName());
+                row.createCell(c++).setCellValue(p.getUnit() == null ? "" : p.getUnit());
+                row.createCell(c++).setCellValue(p.getCurrentQuantity() == null ? 0 : p.getCurrentQuantity());
+                row.createCell(c++).setCellValue(p.getBasketQuantity() == null ? "" : p.getBasketQuantity().toString());
+                row.createCell(c++).setCellValue(p.getBarcode() == null ? "" : p.getBarcode());
+            }
+
+            wb.write(out);
+            return out.toByteArray();
+        } catch (Exception e) {
+            throw new IllegalStateException("Não foi possível gerar a lista de bipagem.", e);
+        }
+    }
+
+    private String nextPickCode() {
+        return formatPickCode(nextPickCodeNumber(productRepository.findAll()));
+    }
+
+    private int nextPickCodeNumber(List<Product> products) {
+        int max = 0;
+        for (Product product : products) {
+            String code = product.getPickCode();
+            if (code == null) continue;
+            try {
+                max = Math.max(max, Integer.parseInt(code.trim()));
+            } catch (NumberFormatException ignored) {
+                // código não numérico — ignora
+            }
+        }
+        return max + 1;
+    }
+
+    private String formatPickCode(int number) {
+        return String.format("%03d", number);
+    }
+
     private Product requireProduct(Long id) {
         return productRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado"));
@@ -208,7 +310,7 @@ public class StockService {
             current, minimum, product.getBasketQuantity(),
             Boolean.TRUE.equals(product.getActive()), current <= minimum,
             product.getCreatedAt(), product.getUpdatedAt(), product.getNotes(),
-            product.getBarcode()
+            product.getBarcode(), product.getPickCode()
         );
     }
 

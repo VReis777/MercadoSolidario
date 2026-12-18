@@ -125,6 +125,21 @@ function StockPage() {
     }
   }
 
+  const exportPickList = async () => {
+    setError('')
+    try {
+      const blob = await stockService.exportPickList()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'lista-bipagem.xlsx'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (exportError) {
+      setError(getApiErrorMessage(exportError, 'Não foi possível exportar a lista de bipagem.'))
+    }
+  }
+
   const previewImport = async (file: File) => {
     setImporting(true)
     setError('')
@@ -313,6 +328,7 @@ function StockPage() {
               {canEdit && (
                 <Stack direction="row" spacing={1}>
                   <Button variant="outlined" onClick={() => void exportWorkbook()}>Exportar planilha</Button>
+                  <Button variant="outlined" onClick={() => void exportPickList()}>Lista de bipagem</Button>
                   <Button variant="outlined" component="label" disabled={importing}>
                     {importing ? 'Lendo...' : 'Importar planilha'}
                     <input hidden type="file" accept=".xlsx,.xls"
@@ -344,6 +360,7 @@ function StockPage() {
                           Saldo: <strong>{product.currentQuantity} {product.unit}</strong> · Mínimo: {product.minimumQuantity} {product.unit}
                           {product.basketQuantity != null && product.basketQuantity > 0 && ` · Cesta: ${product.basketQuantity}/família`}
                           {product.barcode && ` · Cód. barras: ${product.barcode}`}
+                          {product.pickCode && ` · Bip: ${product.pickCode}`}
                         </Typography>
                         {(() => {
                           const goal = goalItems.find((item) => item.productId === product.id)

@@ -47,6 +47,9 @@ public class Product {
     @Column(length = 64)
     private String barcode;
 
+    @Column(name = "pick_code", length = 10)
+    private String pickCode;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

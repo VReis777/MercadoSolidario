@@ -51,6 +51,16 @@ public class ProductController {
             .body(basketQuantityService.exportWorkbook());
     }
 
+    @GetMapping("/pick-list.xlsx")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public ResponseEntity<byte[]> exportPickList() {
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=lista-bipagem.xlsx")
+            .contentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .body(stockService.pickListWorkbook());
+    }
+
     @PostMapping(value = "/basket-quantities/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
     public BasketQuantityService.BasketQuantityImportResult importBasketQuantities(

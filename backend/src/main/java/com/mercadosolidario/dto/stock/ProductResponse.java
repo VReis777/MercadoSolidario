@@ -15,5 +15,6 @@ public record ProductResponse(
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
     String notes,
-    String barcode
+    String barcode,
+    String pickCode
 ) {}

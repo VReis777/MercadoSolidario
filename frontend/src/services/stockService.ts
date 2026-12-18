@@ -14,6 +14,7 @@ export interface Product {
   updatedAt: string
   notes?: string
   barcode?: string
+  pickCode?: string
 }
 
 export type MovementType =
@@ -81,6 +82,11 @@ const stockService = {
   listProducts: async (): Promise<Product[]> => {
     const response = await api.get<Product[]>('/products')
     return response.data
+  },
+
+  exportPickList: async (): Promise<Blob> => {
+    const response = await api.get('/products/pick-list.xlsx', { responseType: 'blob' })
+    return response.data as Blob
   },
 
   listLowStock: async (): Promise<Product[]> => {

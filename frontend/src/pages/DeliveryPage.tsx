@@ -72,11 +72,13 @@ function DeliveryPage() {
   const barcodeMap = useMemo(() => {
     const map = new Map<string, Product>()
     for (const p of products) {
-      const code = (p.barcode || '').trim()
-      if (!code) continue
-      map.set(code, p)
-      const digits = code.replace(/\D/g, '')
-      if (digits && digits !== code) map.set(digits, p)
+      for (const code of [p.barcode, p.pickCode]) {
+        const trimmed = (code || '').trim()
+        if (!trimmed) continue
+        map.set(trimmed, p)
+        const digits = trimmed.replace(/\D/g, '')
+        if (digits && digits !== trimmed) map.set(digits, p)
+      }
     }
     return map
   }, [products])
@@ -270,9 +272,10 @@ function DeliveryPage() {
                   </Stack>
 
                   <Alert severity="info" sx={{ mb: 2 }}>
-                    <strong>Modo bipagem:</strong> passe o leitor de código de barras nos produtos que entram na cesta.
+                    <strong>Modo bipagem:</strong> passe o leitor de código de barras — ou simplesmente
+                    <strong> digite o código do produto</strong> (001, 002...) ou o código de barras e Enter.
                     Para ajustar a quantidade use os botões <strong>− / +</strong> ao lado de cada item
-                    (ou digite a quantidade + <strong>x</strong> antes de bipar, ex.: <strong>3x</strong> + código).
+                    (ou digite a quantidade + <strong>x</strong> antes, ex.: <strong>3x</strong> + código).
                     Errou? É só voltar com o <strong>−</strong>. Também dá para digitar direto no campo "Entregue".
                     {lastScan && <Typography component="div" variant="body2" sx={{ mt: 0.5 }}><strong>Último bipe:</strong> {lastScan}</Typography>}
                   </Alert>
