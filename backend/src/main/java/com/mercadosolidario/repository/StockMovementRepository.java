@@ -3,6 +3,7 @@ package com.mercadosolidario.repository;
 import com.mercadosolidario.model.StockMovement;
 import com.mercadosolidario.model.enums.MovementType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
@@ -53,6 +54,16 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
     @EntityGraph(attributePaths = "product")
     @Query("SELECT sm FROM StockMovement sm ORDER BY sm.createdAt DESC, sm.id DESC")
     List<StockMovement> findRecent(Pageable pageable);
+
+    @Modifying
+    @Query("UPDATE StockMovement sm SET sm.previousBalance = sm.previousBalance + :delta "
+        + "WHERE sm.product.id = :productId AND sm.id > :id AND sm.previousBalance IS NOT NULL")
+    int shiftPreviousBalances(@Param("productId") Long productId, @Param("id") Long id, @Param("delta") int delta);
+
+    @Modifying
+    @Query("UPDATE StockMovement sm SET sm.newBalance = sm.newBalance + :delta "
+        + "WHERE sm.product.id = :productId AND sm.id > :id AND sm.newBalance IS NOT NULL")
+    int shiftNewBalances(@Param("productId") Long productId, @Param("id") Long id, @Param("delta") int delta);
 
     @Query("SELECT COUNT(sm) FROM StockMovement sm WHERE sm.type = :type AND sm.reason = :reason AND sm.createdAt >= :from AND sm.createdAt < :toExclusive")
     long countDonationEntries(

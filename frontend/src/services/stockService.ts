@@ -74,6 +74,12 @@ export interface MovementRequest {
   observation?: string
 }
 
+export interface MovementUpdateRequest {
+  quantity: number
+  reason?: string
+  observation?: string
+}
+
 const stockService = {
   getSummary: async (): Promise<StockSummary> => {
     const response = await api.get<StockSummary>('/stock')
@@ -122,6 +128,11 @@ const stockService = {
 
   registerMovement: async (request: MovementRequest): Promise<StockMovement> => {
     const response = await api.post<StockMovement>('/stock/movements', request)
+    return response.data
+  },
+
+  updateMovement: async (id: number, request: MovementUpdateRequest): Promise<StockMovement> => {
+    const response = await api.put<StockMovement>(`/stock/movements/${id}`, request)
     return response.data
   },
   downloadBasketQuantities: async (): Promise<Blob> => {

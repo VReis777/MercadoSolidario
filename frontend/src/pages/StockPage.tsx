@@ -85,6 +85,9 @@ function StockPage() {
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importPreview, setImportPreview] = useState<StockImportChange[] | null>(null)
   const [importing, setImporting] = useState(false)
+  const [editMovement, setEditMovement] = useState<StockMovement | null>(null)
+  const [editMovementForm, setEditMovementForm] = useState({ quantity: 1, reason: '', observation: '', barcode: '' })
+  const editBarcodeRef = useRef<HTMLInputElement>(null)
 
   const loadStock = useCallback(async () => {
     setLoading(true)
@@ -237,6 +240,52 @@ function StockPage() {
       if (showProductHistory !== null) await openHistory(showProductHistory)
     } catch (saveError) {
       setMovementError(getApiErrorMessage(saveError, 'Não foi possível registrar a movimentação.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const openEditMovement = (movement: StockMovement) => {
+    const product = products.find((p) => p.id === movement.productId)
+    setEditMovement(movement)
+    setEditMovementForm({
+      quantity: movement.quantity,
+      reason: movement.reason || '',
+      observation: movement.observation || '',
+      barcode: product?.barcode || '',
+    })
+    setMovementError('')
+  }
+
+  const saveEditMovement = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!editMovement) return
+    setSaving(true)
+    setMovementError('')
+    try {
+      const product = products.find((p) => p.id === editMovement.productId)
+      const barcode = (editMovementForm.barcode || '').trim()
+      if (product && barcode !== (product.barcode || '')) {
+        await stockService.updateProduct(product.id, {
+          name: product.name,
+          category: product.category || '',
+          unit: product.unit,
+          minimumQuantity: product.minimumQuantity,
+          basketQuantity: product.basketQuantity,
+          notes: product.notes,
+          barcode: barcode || undefined,
+        })
+      }
+      await stockService.updateMovement(editMovement.id, {
+        quantity: editMovementForm.quantity,
+        reason: editMovementForm.reason || undefined,
+        observation: editMovementForm.observation || undefined,
+      })
+      setMessage('Movimentação atualizada; saldo ajustado.')
+      setEditMovement(null)
+      await loadStock()
+    } catch (saveError) {
+      setMovementError(getApiErrorMessage(saveError, 'Não foi possível atualizar a movimentação.'))
     } finally {
       setSaving(false)
     }
@@ -405,20 +454,41 @@ function StockPage() {
             {movements.length === 0 ? (
               <Alert severity="info">Nenhuma movimentação registrada ainda.</Alert>
             ) : (
-              <Grid container spacing={1}>
+              <Grid container spacing={2}>
                 {movements.slice(0, 50).map((movement) => (
-                  <Grid item xs={12} md={6} key={movement.id}>
-                    <Card variant="outlined">
-                      <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-                        <Typography fontWeight={700}>{movement.productName} · {movementLabels[movement.type]}</Typography>
-                        <Typography variant="body2">
-                          {movement.previousBalance ?? '—'} → {movement.newBalance ?? '—'} {products.find((p) => p.id === movement.productId)?.unit || ''}
-                          {' · '}Quantidade: {movement.quantity}
+                  <Grid item xs={12} md={6} xl={4} key={movement.id}>
+                    <Card>
+                      <CardContent>
+                        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="h6" sx={{ overflowWrap: 'anywhere' }}>{movement.productName}</Typography>
+                            <Typography variant="body2" color="text.secondary">{movementLabels[movement.type]}</Typography>
+                          </Box>
+                          <Chip size="small" variant="outlined" label={`Qtd: ${movement.quantity}`} />
+                        </Stack>
+                        <Typography sx={{ mt: 2 }}>
+                          Saldo: <strong>{movement.previousBalance ?? '—'} → {movement.newBalance ?? '—'}</strong>
+                          {' · '}{movement.reason}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">{movement.reason}</Typography>
+                        {movement.observation && (
+                          <Typography variant="body2" color="text.secondary">{movement.observation}</Typography>
+                        )}
                         <Typography variant="caption" color="text.secondary">
                           {movement.username || 'Usuário registrado'} · {new Date(movement.createdAt).toLocaleString('pt-BR')}
                         </Typography>
+                        {canEdit && (
+                          <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 2 }}>
+                            <Button
+                              size="small"
+                              startIcon={<EditIcon />}
+                              onClick={() => openEditMovement(movement)}
+                              disabled={movement.type === 'SAIDA_DISTRIBUICAO'}
+                              title={movement.type === 'SAIDA_DISTRIBUICAO' ? 'Vinculada à entrega — não editável' : 'Editar lançamento'}
+                            >
+                              Editar
+                            </Button>
+                          </Stack>
+                        )}
                       </CardContent>
                     </Card>
                   </Grid>
@@ -503,6 +573,45 @@ function StockPage() {
           <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
             <Button onClick={() => setMovementDialog(false)} disabled={saving}>Cancelar</Button>
             <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Registrando...' : 'Confirmar movimentação'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+
+      <Dialog open={Boolean(editMovement)} onClose={() => !saving && setEditMovement(null)} fullWidth maxWidth="sm" fullScreen={isMobileDialog}>
+        <Box component="form" onSubmit={saveEditMovement}>
+          <DialogTitle>Editar movimentação</DialogTitle>
+          <DialogContent>
+            {movementError && <Alert severity="error" sx={{ mb: 2 }}>{movementError}</Alert>}
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+              {editMovement?.productName} · {editMovement ? movementLabels[editMovement.type] : ''}
+              {' — '}o saldo do produto e dos lançamentos seguintes será ajustado.
+            </Typography>
+            <Stack spacing={2}>
+              <TextField required fullWidth type="number" label="Quantidade do lançamento" value={editMovementForm.quantity} onChange={(event) => setEditMovementForm({ ...editMovementForm, quantity: Number(event.target.value) })} inputProps={{ min: 1, step: 1 }} />
+              <TextField fullWidth label="Motivo" value={editMovementForm.reason} onChange={(event) => setEditMovementForm({ ...editMovementForm, reason: event.target.value })} inputProps={{ maxLength: 2000 }} />
+              <TextField fullWidth multiline minRows={2} label="Observação" value={editMovementForm.observation} onChange={(event) => setEditMovementForm({ ...editMovementForm, observation: event.target.value })} inputProps={{ maxLength: 2000 }} />
+              <TextField
+                fullWidth
+                label="Código de barras do produto (EAN)"
+                value={editMovementForm.barcode}
+                onChange={(event) => setEditMovementForm({ ...editMovementForm, barcode: event.target.value })}
+                helperText="Opcional — altere só se quiser trocar o código associado a este produto."
+                inputRef={editBarcodeRef}
+                inputProps={{ maxLength: 64, onFocus: (e: FocusEvent<HTMLInputElement>) => e.target.select() }}
+              />
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ alignSelf: 'flex-start' }}
+                onClick={() => { editBarcodeRef.current?.focus(); editBarcodeRef.current?.select() }}
+              >
+                Bipar código de barras
+              </Button>
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
+            <Button onClick={() => setEditMovement(null)} disabled={saving}>Cancelar</Button>
+            <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</Button>
           </DialogActions>
         </Box>
       </Dialog>

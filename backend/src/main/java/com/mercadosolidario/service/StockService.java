@@ -136,6 +136,79 @@ public class StockService {
         return toMovementResponse(registerMovement(request, null));
     }
 
+    /**
+     * Corrige quantidade/motivo de um lançamento e ajusta o saldo do produto,
+     * deslocando os saldos dos lançamentos posteriores do mesmo produto.
+     * Movimentações de distribuição não podem ser editadas (vinculadas à entrega).
+     */
+    @Transactional
+    public StockMovementResponse updateMovement(Long id, StockMovementUpdateRequest request) {
+        StockMovement movement = movementRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Movimentação não encontrada"));
+        if (movement.getType() == MovementType.SAIDA_DISTRIBUICAO) {
+            throw new ConflictException(
+                "Movimentações de distribuição não podem ser editadas — refaça a entrega da família.");
+        }
+        if (request.quantity() == null || request.quantity() <= 0) {
+            throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
+        }
+        Product product = productRepository.findByIdForUpdate(movement.getProduct().getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado"));
+
+        int unitEffect = movementEffect(movement);
+        int oldQuantity = movement.getQuantity();
+        int newQuantity = request.quantity();
+        long signedDelta = (long) unitEffect * (newQuantity - oldQuantity);
+
+        int current = product.getCurrentQuantity() == null ? 0 : product.getCurrentQuantity();
+        long nextBalance = (long) current + signedDelta;
+        if (nextBalance < 0) {
+            throw new InsufficientStockException(
+                "A correção deixaria o estoque de " + product.getName() + " negativo.");
+        }
+        if (nextBalance > Integer.MAX_VALUE) {
+            throw new ConflictException("A quantidade resultante excede o limite suportado.");
+        }
+        Integer previous = movement.getPreviousBalance();
+        if (previous != null) {
+            long corrected = (long) previous + (long) unitEffect * newQuantity;
+            if (corrected < 0) {
+                throw new IllegalArgumentException(
+                    "A correção deixaria o saldo deste lançamento negativo.");
+            }
+            movement.setNewBalance((int) corrected);
+        }
+        movement.setQuantity(newQuantity);
+        if (request.reason() != null && !request.reason().isBlank()) {
+            movement.setReason(request.reason().trim());
+        }
+        if (request.observation() != null) {
+            movement.setObservation(trimToNull(request.observation()));
+        }
+        product.setCurrentQuantity((int) nextBalance);
+        productRepository.save(product);
+        if (signedDelta != 0) {
+            movementRepository.shiftPreviousBalances(product.getId(), id, (int) signedDelta);
+            movementRepository.shiftNewBalances(product.getId(), id, (int) signedDelta);
+        }
+        StockMovement saved = movementRepository.save(movement);
+        audit("STOCK_MOVEMENT_UPDATED", "StockMovement", saved.getId(),
+            "username=" + actor() + ",productId=" + product.getId()
+                + ",movementId=" + id + ",oldQuantity=" + oldQuantity
+                + ",newQuantity=" + newQuantity + ",balanceDelta=" + signedDelta);
+        return toMovementResponse(saved);
+    }
+
+    /** +1 para entradas, -1 para saídas; AJUSTE usa o sentido gravado nos saldos. */
+    private int movementEffect(StockMovement movement) {
+        return switch (movement.getType()) {
+            case ENTRADA_DOACAO, ENTRADA_COMPRA, DEVOLUCAO -> 1;
+            case PERDA, SAIDA_DISTRIBUICAO -> -1;
+            case AJUSTE -> movement.getPreviousBalance() != null && movement.getNewBalance() != null
+                && movement.getNewBalance() > movement.getPreviousBalance() ? 1 : -1;
+        };
+    }
+
     @Transactional
     public StockMovement registerDistributionMovement(Long productId, Integer quantity, Family family, String reason) {
         StockMovementRequest request = new StockMovementRequest();

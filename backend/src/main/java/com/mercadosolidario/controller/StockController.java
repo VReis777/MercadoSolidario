@@ -2,6 +2,7 @@ package com.mercadosolidario.controller;
 
 import com.mercadosolidario.dto.stock.StockMovementRequest;
 import com.mercadosolidario.dto.stock.StockMovementResponse;
+import com.mercadosolidario.dto.stock.StockMovementUpdateRequest;
 import com.mercadosolidario.dto.stock.StockSummaryResponse;
 import com.mercadosolidario.dto.stock.ProductResponse;
 import com.mercadosolidario.service.StockExcelService;
@@ -47,6 +48,13 @@ public class StockController {
     @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
     public StockMovementResponse registerMovement(@Valid @RequestBody StockMovementRequest request) {
         return stockService.registerMovement(request);
+    }
+
+    @PutMapping("/movements/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RH_TESOURARIA')")
+    public StockMovementResponse updateMovement(@PathVariable Long id,
+            @Valid @RequestBody StockMovementUpdateRequest request) {
+        return stockService.updateMovement(id, request);
     }
 
     @GetMapping("/export")
