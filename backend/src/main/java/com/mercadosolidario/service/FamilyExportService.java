@@ -109,7 +109,13 @@ public class FamilyExportService {
     /** Exporta apenas as famílias contempladas, ordenadas pelo horário designado. */
     @Transactional(readOnly = true)
     public byte[] exportContemplatedWorkbook() {
-        List<Family> families = familyRepository.findByStatus(FamilyStatus.CONTEMPLADA).stream()
+        // Inclui quem já fez check-in (EM_ATENDIMENTO) e quem já foi entregue
+        // (ATENDIDA) — sem isso as colunas de entrada/saída ficavam sempre vazias
+        // e quem compareceu sumia da planilha.
+        List<Family> families = familyRepository.findByStatusInOrderByIdAsc(
+                java.util.List.of(FamilyStatus.CONTEMPLADA, FamilyStatus.EM_ATENDIMENTO,
+                    FamilyStatus.ATENDIDA))
+            .stream()
             .sorted(Comparator
                 .comparing(Family::getBenefitSlotTime,
                     Comparator.nullsLast(Comparator.naturalOrder()))
