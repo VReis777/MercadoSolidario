@@ -26,6 +26,12 @@ import stockService, { Product } from '../services/stockService'
 import { Family } from '../types/family'
 import { getApiErrorMessage } from '../utils/apiError'
 
+// Kit fim de ano: bipar OVO BCO (052) adiciona pão de rabanada, panetone,
+// caixa de bombom e ave na mesma quantidade.
+const EGG_KIT_PICKS: Record<string, string[]> = {
+  '052': ['053', '083', '084', '085'],
+}
+
 // Tela de entrega do dia da corrida: mostra a fila de famílias que já
 // fizeram check-in no celular (QR) e permite registrar a cesta entregue,
 // ajustando apenas o que a família não levou. Confirmar baixa o estoque
@@ -175,9 +181,28 @@ function DeliveryPage() {
     } else {
       setError('')
     }
-    setQuantities((prev) => ({ ...prev, [product.id]: String(next) }))
-    setLastScan(`✓ ${product.name} — ${next} ${product.unit}${qty > 1 ? ` (+${qty})` : ''}`)
-  }, [barcodeMap, quantities])
+    // Kit do ovo: garante os demais itens na mesma quantidade (sem duplicar
+    // o que já foi bipado manualmente).
+    const kitProducts = (EGG_KIT_PICKS[product.pickCode ?? ''] ?? [])
+      .map((pick) => products.find((p) => p.pickCode === pick && p.active))
+      .filter((p): p is Product => Boolean(p))
+    setQuantities((prev) => {
+      const map = { ...prev, [product.id]: String(next) }
+      for (const comp of kitProducts) {
+        const compCurrent = Math.max(0, Math.floor(Number(map[comp.id]) || 0))
+        const compStock = Math.max(0, Math.floor(comp.currentQuantity ?? 0))
+        const compEntitled = comp.basketQuantity ?? null
+        const compCap = compEntitled != null && compEntitled > 0 ? Math.min(compEntitled, compStock) : compStock
+        const compVal = Math.min(Math.max(compCurrent, next), compCap)
+        if (compVal > 0) map[comp.id] = String(compVal)
+      }
+      return map
+    })
+    const kitNote = kitProducts.length
+      ? ` + kit: ${kitProducts.map((p) => p.name).join(', ')}`
+      : ''
+    setLastScan(`✓ ${product.name}${kitNote} — ${next} ${product.unit}${qty > 1 ? ` (+${qty})` : ''}`)
+  }, [barcodeMap, quantities, products])
 
   // Leitor de código de barras = teclado rápido + Enter. Ignora quando o
   // foco está num campo de texto (para não atrapalhar a digitação manual).
