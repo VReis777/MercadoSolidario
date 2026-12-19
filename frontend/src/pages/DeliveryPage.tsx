@@ -32,6 +32,29 @@ const EGG_KIT_PICKS: Record<string, string[]> = {
   '052': ['053', '083', '084', '085'],
 }
 
+// Rascunho da cesta por família no navegador: sair da tela, atualizar a
+// página ou trocar de família não perde o que já foi bipado.
+const DRAFT_KEY = 'cesta-rascunhos'
+const DRAFT_TTL = 6 * 60 * 60 * 1000
+
+type BasketDrafts = Record<number, { quantities: Record<number, string>; savedAt: number }>
+
+const loadDrafts = (): BasketDrafts => {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') as BasketDrafts
+  } catch {
+    return {}
+  }
+}
+
+const persistDrafts = (drafts: BasketDrafts) => {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts))
+  } catch {
+    // armazenamento cheio — segue sem rascunho
+  }
+}
+
 // Tela de entrega do dia da corrida: mostra a fila de famílias que já
 // fizeram check-in no celular (QR) e permite registrar a cesta entregue,
 // ajustando apenas o que a família não levou. Confirmar baixa o estoque
@@ -136,12 +159,24 @@ function DeliveryPage() {
       return
     }
     quantitiesInitFor.current = selected.id
-    const initial: Record<number, string> = {}
+    const draft = loadDrafts()[selected.id]?.quantities || {}
+    const initial: Record<number, string> = { ...draft }
     for (const p of basketItems) {
-      initial[p.id] = '0'
+      if (initial[p.id] === undefined) initial[p.id] = '0'
     }
     setQuantities(initial)
   }, [selected?.id, basketItems]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Salva o rascunho da família selecionada a cada bipagem/ajuste.
+  useEffect(() => {
+    if (selected == null) return
+    const now = Date.now()
+    const kept = Object.fromEntries(
+      Object.entries(loadDrafts()).filter(([, d]) => now - d.savedAt < DRAFT_TTL).slice(-20)
+    ) as BasketDrafts
+    kept[selected.id] = { quantities, savedAt: now }
+    persistDrafts(kept)
+  }, [quantities, selected?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectFamily = (family: Family) => {
     setSelectedId(family.id)
@@ -251,6 +286,9 @@ function DeliveryPage() {
         .map((p) => ({ productId: p.id, quantity: Math.max(0, Math.floor(Number(quantities[p.id]) || 0)) }))
         .filter((item) => item.quantity > 0)
       await familyService.deliverBenefit(selected.id, items)
+      const drafts = loadDrafts()
+      delete drafts[selected.id]
+      persistDrafts(drafts)
       setMessage(`Entrega registrada para ${selected.responsibleName}. Família marcada como beneficiada.`)
       setSelectedId(null)
       setQuantities({})
