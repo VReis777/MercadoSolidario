@@ -348,7 +348,7 @@ function DeliveryPage() {
                     >
                       <ListItemText
                         primary={family.responsibleName}
-                        secondary={`Check-in ${formatTime(family.benefitCheckedInAt)}`}
+                        secondary={`Check-in ${formatTime(family.benefitCheckedInAt)}${family.benefitSlotTime ? ` · Previsto: ${family.benefitSlotTime}` : ''}`}
                       />
                     </ListItemButton>
                   ))}
@@ -370,6 +370,7 @@ function DeliveryPage() {
                       <Typography variant="h6">{selected.responsibleName}</Typography>
                       <Typography variant="body2" color="text.secondary">
                         {selected.householdSize} pessoa(s) na família · Check-in {formatTime(selected.benefitCheckedInAt)}
+                        {selected.benefitSlotTime ? ` · Horário previsto: ${selected.benefitSlotTime}` : ''}
                       </Typography>
                     </Box>
                     <Chip icon={<CheckCircleIcon />} color="success" variant="outlined" label="Em atendimento" />
