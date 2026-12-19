@@ -399,6 +399,13 @@ function DeliveryPage() {
                     </Alert>
                   ) : (
                     <>
+                      <Button
+                        size="small"
+                        sx={{ mb: 1 }}
+                        onClick={() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })}
+                      >
+                        Ir para o fim da lista ↓
+                      </Button>
                       <List dense disablePadding>
                         {deliveryItems.map((p) => {
                           const entitled = p.basketQuantity ?? null
@@ -443,6 +450,13 @@ function DeliveryPage() {
                           )
                         })}
                       </List>
+                      <Button
+                        size="small"
+                        sx={{ mt: 1 }}
+                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                      >
+                        ↑ Voltar ao topo
+                      </Button>
                       <Stack direction="row" justifyContent="flex-end" sx={{ mt: 2 }}>
                         <Button
                           variant="contained"
