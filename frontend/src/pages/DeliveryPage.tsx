@@ -81,6 +81,8 @@ function DeliveryPage() {
         map.set(trimmed, p)
         const digits = trimmed.replace(/\D/g, '')
         if (digits && digits !== trimmed) map.set(digits, p)
+        const stripped = digits.replace(/^0+/, '')
+        if (stripped && stripped !== digits) map.set(stripped, p)
       }
     }
     return map
@@ -155,12 +157,21 @@ function DeliveryPage() {
       setLastScan(`❌ ${scanned} — não cadastrado`)
       return
     }
+    const inStock = Math.max(0, Math.floor(product.currentQuantity ?? 0))
+    if (inStock <= 0) {
+      setError(`Sem estoque: "${product.name}" — não é possível adicionar à cesta.`)
+      setLastScan(`❌ ${scanned} — sem estoque`)
+      return
+    }
     const entitled = product.basketQuantity ?? null
     const current = Math.max(0, Math.floor(Number(quantities[product.id]) || 0))
     let next = current + qty
-    if (entitled != null && entitled > 0 && next > entitled) {
-      next = entitled
-      setError(`Limite por família atingido em "${product.name}" (${entitled} ${product.unit}).`)
+    const stockCap = entitled != null && entitled > 0 ? Math.min(entitled, inStock) : inStock
+    if (next > stockCap) {
+      next = stockCap
+      setError(entitled != null && entitled > 0 && entitled <= inStock
+        ? `Limite por família atingido em "${product.name}" (${entitled} ${product.unit}).`
+        : `Estoque insuficiente em "${product.name}" (restam ${inStock} ${product.unit}).`)
     } else {
       setError('')
     }
